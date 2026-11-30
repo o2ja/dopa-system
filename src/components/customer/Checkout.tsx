@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Banknote, Check, Copy, Landmark, LoaderCircle, Upload } from "lucide-react";
+import { AlertCircle, ArrowLeft, CreditCard, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { cartCount, useCart, useCartLines, useHydrated } from "@/store/cart";
 import { hoursLabel, pickupSlots } from "./hours";
@@ -22,16 +22,12 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
   const lines = hydrated ? stored : [];
 
   const dine = table !== null;
-  const [method, setMethod] = useState<"cash" | "cliq">(dine ? "cash" : "cliq");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [touched, setTouched] = useState(false);
   const [slot, setSlot] = useState("");
-  const [receipt, setReceipt] = useState<string | null>(null);
-  const [upload, setUpload] = useState<{ busy: boolean; error: string; file: File | null }>({ busy: false, error: "", file: null });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
 
   const slots = useMemo(() => (hydrated ? pickupSlots(branch.hours) : []), [hydrated, branch.hours]);
   const chosenSlot = slot || slots[0]?.value || "";
@@ -50,35 +46,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
 
   const nameOk = dine || name.trim().length > 1;
   const phoneOk = dine || PHONE.test(phone);
-  const needReceipt = method === "cliq";
-  const ready = lines.length > 0 && !blocked && branch.isOpen && nameOk && phoneOk && (dine || !!chosenSlot) && (!needReceipt || !!receipt);
-
-  const send = async (file: File) => {
-    // Fast feedback only; the server re-checks the real file bytes.
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setUpload({ busy: false, error: "Please choose a JPG, PNG or WebP image.", file: null });
-    if (file.size > 5 * 1024 * 1024) return setUpload({ busy: false, error: "That image is larger than 5MB. Please choose a smaller one.", file: null });
-    setUpload({ busy: true, error: "", file });
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
-      setReceipt(data.url);
-      setUpload({ busy: false, error: "", file: null });
-    } catch (e) {
-      setReceipt(null);
-      setUpload({ busy: false, error: e instanceof Error ? e.message : "Upload failed", file });
-    }
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(branch.cliqAlias);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {}
-  };
+  const ready = lines.length > 0 && !blocked && branch.isOpen && nameOk && phoneOk && (dine || !!chosenSlot);
 
   const submit = async () => {
     if (!ready || submitting) return;
@@ -91,12 +59,11 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
         body: JSON.stringify({
           branchId: branch.id,
           source: dine ? "qr" : "pickup",
-          paymentMethod: method,
+          paymentMethod: "card",
           tableNumber: table,
           customerName: dine ? undefined : name.trim(),
           customerPhone: dine ? undefined : phone,
           pickupTime: dine ? undefined : chosenSlot,
-          receiptUrl: needReceipt ? receipt : null,
           items: lines.map((l) => ({ menuItemId: l.menuItemId, variantId: l.variantId, modifierIds: l.modifierIds, quantity: l.quantity, notes: l.notes })),
         }),
       });
@@ -169,15 +136,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
           <p role="alert" className="rounded-card border border-wine/40 p-4 font-medium text-wine">This branch is closed right now, so the order can&apos;t be sent.</p>
         )}
 
-        {dine ? (
-          <fieldset>
-            <legend className="mb-4 font-display text-2xl font-medium tracking-tight">Payment method</legend>
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
-              <PayOption on={method === "cash"} onClick={() => setMethod("cash")} icon={<Banknote className="size-6" />} title="Cash" text="Pay at the counter" />
-              <PayOption on={method === "cliq"} onClick={() => setMethod("cliq")} icon={<Landmark className="size-6" />} title="CliQ" text="Transfer and upload the receipt" />
-            </div>
-          </fieldset>
-        ) : (
+        {!dine && (
           <section className="space-y-5">
             <h2 className="font-display text-2xl font-medium tracking-tight">Pickup details</h2>
             <div className="grid gap-5 md:grid-cols-2">
@@ -216,72 +175,18 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
           </section>
         )}
 
-        {method === "cliq" && (
-          <section aria-labelledby="cliq-h" className="rounded-card border border-line bg-card">
-            <div className="p-6 md:p-8">
-              <h2 id="cliq-h" className="font-display text-2xl font-medium tracking-tight">Transfer the amount with CliQ</h2>
-              <p className="mt-5 text-sm text-muted">CliQ alias</p>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-                <p className="font-display text-4xl font-medium tracking-wide md:text-5xl">{branch.cliqAlias}</p>
-                <button type="button" onClick={copy} className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line px-5 font-medium transition-[background-color,transform] hover:bg-paper-2 active:scale-95">
-                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                  {copied ? "Copied" : "Copy alias"}
-                </button>
-              </div>
-              {branch.cliqName && <p className="mt-1 text-ink-2">{branch.cliqName}</p>}
-              <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-5">
-                <span className="text-muted">Exact amount to transfer</span>
-                <span className="tabular font-display text-3xl font-medium tracking-tight">{formatJOD(total)}</span>
-              </div>
-            </div>
-
-            <div className="border-t border-line p-6 md:p-8">
-              <h3 className="font-semibold">Upload your transfer receipt</h3>
-              <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
-                <label className="flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-sand px-4 py-3 text-center font-medium transition-colors hover:border-ink hover:bg-paper-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void send(f);
-                      e.target.value = "";
-                    }}
-                  />
-                  {upload.busy ? <LoaderCircle className="size-5 animate-spin" /> : receipt ? <Check className="size-5 text-sage" /> : <Upload className="size-5" />}
-                  {upload.busy ? "Uploading..." : receipt ? "Receipt uploaded · tap to change" : "Choose receipt image"}
-                </label>
-                {receipt && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={receipt} alt="Uploaded CliQ receipt" className="max-h-48 w-full rounded-xl border border-line object-contain md:w-48" />
-                )}
-              </div>
-              {upload.error && (
-                <p role="alert" className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-wine">
-                  <AlertCircle className="size-4" /> {upload.error}
-                  {upload.file && (
-                    <button type="button" onClick={() => void send(upload.file!)} className="min-h-11 font-semibold underline">Try again</button>
-                  )}
-                </p>
-              )}
-              <p className="mt-1 text-sm text-muted">JPG, PNG or WebP, up to 5MB. A screenshot of the confirmation screen is fine.</p>
-              <div className="mt-5 flex items-start gap-3 rounded-xl border border-line p-4">
-                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />
-                <p className="text-sm leading-relaxed text-ink-2">
-                  <span className="font-semibold text-ink">Your order will be sent to the kitchen once the cashier verifies your CliQ transfer.</span>{" "}
-                  {dine ? "This usually takes a minute or two." : "You can follow its status live on the next page."}
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {method === "cash" && dine && (
-          <p className="rounded-card border border-line p-4 text-ink-2">
-            Your order goes to the kitchen right away. You&apos;ll pay <span className="tabular font-semibold text-ink">{formatJOD(total)}</span> in cash at the counter.
-          </p>
-        )}
+        <section aria-labelledby="pay-h">
+          <h2 id="pay-h" className="mb-4 font-display text-2xl font-medium tracking-tight">Payment method</h2>
+          <div className="flex min-h-16 items-center gap-4 rounded-card border border-ink p-4 ring-1 ring-ink">
+            <CreditCard className="size-6 shrink-0" />
+            <span>
+              <span className="block font-semibold">Card / Visa</span>
+              <span className="block text-sm text-muted">
+                {dine ? "Pay by card at the counter." : "Pay by card when you collect. We start preparing once the branch accepts your order."}
+              </span>
+            </span>
+          </div>
+        </section>
 
         {error && (
           <p role="alert" className="flex items-center gap-2 rounded-card border border-wine/40 p-4 font-medium text-wine">
@@ -304,36 +209,12 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
           </button>
           {!ready && !submitting && (
             <p className="mt-3 text-center text-sm text-muted">
-              {blocked
-                ? "Remove the unavailable items to continue."
-                : needReceipt && !receipt
-                  ? "Upload your transfer receipt to place the order."
-                  : !nameOk || !phoneOk
-                    ? "Add your name and phone number."
-                    : ""}
+              {blocked ? "Remove the unavailable items to continue." : !nameOk || !phoneOk ? "Add your name and phone number." : ""}
             </p>
           )}
         </div>
       </div>
     </div>
-  );
-}
-
-function PayOption({ on, onClick, icon, title, text }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; text: string }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      onClick={onClick}
-      className={`flex min-h-16 items-center gap-4 rounded-card border p-4 text-start transition-[border-color,transform] active:scale-[0.99] ${on ? "border-ink ring-1 ring-ink" : "border-line hover:border-sand"}`}
-    >
-      <span className={on ? "text-ink" : "text-muted"}>{icon}</span>
-      <span>
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-sm text-muted">{text}</span>
-      </span>
-    </button>
   );
 }
 

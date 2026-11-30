@@ -111,13 +111,13 @@ export default async function HomePage() {
               <article data-r className="lg:pe-16">
                 <h3 className="font-display text-2xl font-medium tracking-tight md:text-3xl">From your table</h3>
                 <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">
-                  Scan the QR code on your table, choose what you fancy, and we bring it to you. Pay cash at the counter or with CliQ.
+                  Scan the QR code on your table, choose what you fancy, and we bring it to you. Pay by card at the counter.
                 </p>
               </article>
               <article data-r className="lg:ps-16">
                 <h3 className="font-display text-2xl font-medium tracking-tight md:text-3xl">Order ahead, then collect</h3>
                 <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">
-                  Pick a pickup time, pay with CliQ and upload the receipt. We start preparing once the cashier confirms the transfer, so it&apos;s ready when you arrive.
+                  Pick a pickup time and we start preparing once the branch accepts your order. Pay by card when you collect it.
                 </p>
               </article>
             </div>

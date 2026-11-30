@@ -68,7 +68,7 @@ export interface CreateOrderInput {
   clientId?: string | null; // POS offline queue id: re-sending the same one returns the existing order
   discount?: { type: "percent" | "fixed"; value: number } | null; // percent 1-100, or fils
   skipReceipt?: boolean; // tickets + drawer still print, customer receipt does not
-  printedLocally?: boolean; // offline order already printed through the local bridge
+  localPrint?: boolean; // the till prints through its own bridge; jobs are held from the polled queue meanwhile
   createdBy?: string;
   approvedBy?: string;
 }

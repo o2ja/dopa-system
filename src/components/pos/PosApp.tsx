@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, Loader2, LogOut, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, Loader2, LogOut, Printer, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/types";
 import { api, hhmm } from "./api";
+import { printNow, type LocalJob } from "./print";
 import { chime, unlockAudio } from "./sound";
 import { CountUp, gsap, reducedMotion, useGSAP } from "./motion";
 import { Modal, press, useNow } from "./ui";
@@ -57,6 +58,7 @@ export default function PosApp({ branch }: { branch: PosBranch }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const seq = useRef(0);
+  const [lastOrder, setLastOrder] = useState<{ id: string; number: number } | null>(null);
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
   const known = useRef<Set<string> | null>(null);
   const soundRef = useRef(false);
@@ -173,13 +175,17 @@ export default function PosApp({ branch }: { branch: PosBranch }) {
     setCharging(true);
     setChargeError("");
     try {
-      const res = await api<{ number: number; total: number }>("/api/pos/orders", {
+      const res = await api<{ id: string; number: number; total: number; jobs: LocalJob[] }>("/api/pos/orders", {
         branchId: branch.id,
+        localPrint: true,
         paymentMethod: method,
         tableNumber: table || null,
         notes: note,
         items: lines.map((l) => ({ menuItemId: l.item.id, variantId: l.variant?.id ?? null, modifierIds: l.modifiers.map((m) => m.id), quantity: l.quantity, notes: l.notes })),
       });
+      // not awaited: the till is free for the next customer while the printers run
+      void printNow(res.jobs).then((queued) => queued && toast(`#${res.number}: sent to the print queue`));
+      setLastOrder(res);
       setLastCart(lines);
       clearCart();
       setOverlay(null);
@@ -309,6 +315,14 @@ export default function PosApp({ branch }: { branch: PosBranch }) {
             <HeaderBtn label="Open cash drawer" onClick={openDrawer}>
               <Vault className="size-5" />
             </HeaderBtn>
+            {lastOrder && (
+              <HeaderBtn
+                label={`Reprint #${lastOrder.number}`}
+                onClick={() => api(`/api/pos/orders/${lastOrder.id}/reprint`, {}).then(() => toast(`#${lastOrder.number} sent to reprint`), (e) => toast(e.message, true))}
+              >
+                <Printer className="size-5" />
+              </HeaderBtn>
+            )}
             <HeaderBtn label="Quick 86" onClick={() => setOverlay({ k: "quick86" })} badge={unavailable.size || undefined}>
               <Ban className="size-5" />
             </HeaderBtn>

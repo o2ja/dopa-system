@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { handle, requireBranch, startOfToday, toOrderDTO } from "../_lib";
+import { handle, requireBranch, toOrderDTO } from "../_lib";
 
 // Polled every 3s: live orders, the rush counter and the Quick 86 list (so every tablet stays in sync).
 export function GET(req: Request) {
@@ -11,7 +11,7 @@ export function GET(req: Request) {
         where: {
           branchId: branch.id,
           status: { in: ["pending_verification", "received", "preparing", "ready"] },
-          OR: [{ source: { not: "pos" } }, { createdAt: { gte: startOfToday() } }],
+          source: { not: "pos" }, // counter orders are already being made
         },
         include: { items: true },
         orderBy: { createdAt: "asc" },

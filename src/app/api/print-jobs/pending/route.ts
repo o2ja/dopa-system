@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   if (!branch) return NextResponse.json({ error: "branch not found" }, { status: 404 });
 
   const rows = await db.printJob.findMany({
-    where: { branchId: branch.id, status: "pending" },
+    // "local" = the till is printing it itself; if it never reported back, take it over after a minute
+    where: { branchId: branch.id, OR: [{ status: "pending" }, { status: "local", createdAt: { lt: new Date(Date.now() - 60_000) } }] },
     orderBy: { createdAt: "asc" },
     take: 20,
   });

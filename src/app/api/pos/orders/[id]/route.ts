@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
-import { openCashDrawer } from "@/lib/print-dispatcher";
+import { dispatchPrintJobs, openCashDrawer } from "@/lib/print-dispatcher";
 import { bad, handle, readJson, toOrderDTO } from "../../_lib";
 
 const FLOW = ["received", "preparing", "ready", "completed"];
@@ -38,6 +38,8 @@ export function PATCH(req: Request, ctx: RouteContext<"/api/pos/orders/[id]">) {
       if (next === "completed" && order.paymentStatus !== "paid") throw new OrderError("Collect payment first", 409);
     }
     const updated = await db.order.update({ where: { id }, data: { status: next }, include: { items: true } });
+    // pickup orders are held back from the printers until staff accept them (no-op if already printed)
+    if (order.source === "pickup" && next !== "cancelled") await dispatchPrintJobs(id);
     return NextResponse.json(toOrderDTO(updated));
   });
 }

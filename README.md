@@ -12,7 +12,7 @@ npm run db:seed       # branches + demo menu. WIPES orders and shifts: first ins
 npm run menu:import -- --replace   # the real menu from dopa_menu_pos.xlsx, hides the demo items
 npm run dev            # http://localhost:3000
 ```
-- `/` customer site · `/b/branch-1?table=5` QR dine-in · `/b/branch-1` pickup (CliQ)
+- `/` customer site · `/b/branch-1?table=5` QR dine-in · `/b/branch-1` pickup (online orders: Card / Visa, paid at the branch)
 - `/pos` POS · `/admin` admin panel
 - `.env`: `DATABASE_URL`, `BRIDGE_SECRET` (shared with print bridges), `STAFF_PASSWORD` (login for `/pos` + `/admin`; empty = open, dev only)
 

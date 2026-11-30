@@ -169,6 +169,11 @@ export default function QueueDrawer({
                       {next[1]}
                     </button>
                   )}
+                  {o.status === "received" && unpaid && (
+                    <button disabled={isBusy} onClick={() => run(o.id, () => api(`/api/pos/orders/${o.id}`, { status: "cancelled" }, "PATCH"), `#${o.number} declined`)} className={`h-14 rounded-xl border border-line px-4 font-semibold text-wine disabled:opacity-40 ${press}`}>
+                      Decline
+                    </button>
+                  )}
                   {!pending && (
                     <button disabled={isBusy} aria-label="Reprint" onClick={() => run(o.id, () => api(`/api/pos/orders/${o.id}/reprint`, {}), `#${o.number} sent to reprint`)} className={`grid size-14 place-items-center rounded-xl border border-line text-muted disabled:opacity-40 ${press} active:bg-paper-2`}>
                       <Printer className="size-5" />

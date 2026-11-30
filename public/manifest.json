@@ -1,8 +1,9 @@
 {
-  "name": "Dopa — Cafe House & Restaurant",
-  "short_name": "Dopa",
-  "start_url": "/",
-  "scope": "/",
+  "name": "Dopa POS",
+  "short_name": "Dopa POS",
+  "id": "/pos",
+  "start_url": "/pos",
+  "scope": "/pos",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",

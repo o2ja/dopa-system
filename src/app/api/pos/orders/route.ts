@@ -26,8 +26,10 @@ export function POST(req: Request) {
       paymentMethod: b.paymentMethod as PaymentMethod,
       items,
       tableNumber: table,
+      localPrint: b.localPrint === true,
       notes: typeof b.notes === "string" ? b.notes : undefined,
     });
-    return NextResponse.json({ id: order.id, number: order.number, total: order.total }, { status: 201 });
+    const jobs = order.printJobs.map((j) => ({ id: j.id, station: j.station, jobType: j.jobType, openCashDrawer: j.openCashDrawer, payload: JSON.parse(j.payload) as unknown }));
+    return NextResponse.json({ id: order.id, number: order.number, total: order.total, jobs }, { status: 201 });
   });
 }

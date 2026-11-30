@@ -137,7 +137,7 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
               {order.status === "rejected" ? "We couldn't accept this order" : "This order was cancelled"}
             </p>
             {order.rejectReason && <p className="mt-3 leading-relaxed">Reason: {order.rejectReason}</p>}
-            <p className="mt-2 text-muted">If you already transferred the amount, contact the branch and we&apos;ll sort it out.</p>
+            <p className="mt-2 text-muted">Contact the branch and we&apos;ll sort it out.</p>
             {order.branch.phone && (
               <a href={`tel:${order.branch.phone}`} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-95">
                 <Phone className="size-4" /> Contact the branch · <span className="tabular">{order.branch.phone}</span>

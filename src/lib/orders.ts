@@ -1,7 +1,5 @@
 ﻿import { db } from "@/lib/db";
-import { after } from "next/server";
 import { dispatchPrintJobs } from "@/lib/print-dispatcher";
-import { verifyReceipt } from "@/lib/receipt-ocr";
 import type { CreateOrderInput, OrderItemModifier, OrderStatus, PaymentStatus } from "@/types";
 
 export class OrderError extends Error {
@@ -18,10 +16,10 @@ const startOfToday = () => {
 
 /**
  * Single source of truth for creating orders (customer site, QR and POS).
- * Recomputes every price server-side, enforces Quick 86 and the CliQ anti-fake-order rule.
- * - pickup: must be CliQ + receipt -> pending_verification, never printed until the cashier approves.
- * - qr + cliq: same as pickup. qr + cash: printed right away, paid later at the counter.
- * - pos: paid on the spot, printed right away (cash opens the drawer).
+ * Recomputes every price server-side and enforces Quick 86.
+ * - pos: paid on the spot, goes straight to "preparing" and prints (cash opens the drawer).
+ * - qr / pickup: Card / Visa only, collected at the branch. Both appear in Incoming orders.
+ *   qr prints right away; pickup prints only once staff accept it (fake-order guard).
  */
 export async function createOrder(input: CreateOrderInput) {
   const { branchId, source, paymentMethod } = input;
@@ -29,10 +27,7 @@ export async function createOrder(input: CreateOrderInput) {
   if (!["cash", "cliq", "card"].includes(paymentMethod)) throw new OrderError("Invalid payment method");
   if (!Array.isArray(input.items) || input.items.length === 0) throw new OrderError("Your cart is empty");
   if (input.items.length > 50) throw new OrderError("Too many items in one order");
-  if (source !== "pos" && paymentMethod === "card") throw new OrderError("Card payment is only available at the counter");
-  if (source === "pickup" && paymentMethod !== "cliq") throw new OrderError("Pickup orders must be prepaid with CliQ");
-  if (source !== "pos" && paymentMethod === "cliq" && !input.receiptUrl) throw new OrderError("Please upload your CliQ receipt");
-  if (input.receiptUrl && !input.receiptUrl.startsWith("/api/upload/")) throw new OrderError("Invalid receipt link");
+  if (source !== "pos" && paymentMethod !== "card") throw new OrderError("Online orders are paid by Card / Visa");
 
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
@@ -99,10 +94,8 @@ export async function createOrder(input: CreateOrderInput) {
   });
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const needsVerification = source !== "pos" && paymentMethod === "cliq";
-  const status: OrderStatus = needsVerification ? "pending_verification" : "received";
-  const paymentStatus: PaymentStatus =
-    source === "pos" ? "paid" : needsVerification ? "pending_verification" : "unpaid";
+  const status: OrderStatus = source === "pos" ? "preparing" : "received";
+  const paymentStatus: PaymentStatus = source === "pos" ? "paid" : "unpaid";
 
   let shiftId = input.shiftId ?? null;
   if (!shiftId) {
@@ -124,7 +117,6 @@ export async function createOrder(input: CreateOrderInput) {
         status,
         paymentMethod,
         paymentStatus,
-        receiptUrl: input.receiptUrl ?? null,
         tableNumber: table,
         customerName: input.customerName?.slice(0, 80) || null,
         customerPhone: input.customerPhone?.slice(0, 20) || null,
@@ -138,9 +130,8 @@ export async function createOrder(input: CreateOrderInput) {
     });
   });
 
-  if (!needsVerification) await dispatchPrintJobs(order.id);
-  if (order.receiptUrl) after(() => verifyReceipt(order.id)); // OCR runs after the response, never delays checkout
-  return order;
+  const printJobs = source === "pickup" ? [] : await dispatchPrintJobs(order.id, { local: input.localPrint });
+  return { ...order, printJobs };
 }
 
 /** Cashier approves/rejects a CliQ order. Approval marks it paid and sends it to the printers. */

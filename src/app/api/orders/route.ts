@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (!items) return bad("Invalid cart data");
   if (typeof body.branchId !== "string") return bad("Branch is required");
   if (body.source !== "qr" && body.source !== "pickup") return bad("Invalid order source");
-  if (body.paymentMethod !== "cash" && body.paymentMethod !== "cliq") return bad("Invalid payment method");
+  if (body.paymentMethod !== "card") return bad("Online orders are paid by Card / Visa");
 
   const input: CreateOrderInput = {
     branchId: body.branchId,
@@ -40,7 +40,6 @@ export async function POST(req: Request) {
     paymentMethod: body.paymentMethod,
     items,
     notes: str(body.notes, 300),
-    receiptUrl: typeof body.receiptUrl === "string" ? body.receiptUrl : null,
   };
 
   if (body.source === "qr") {
