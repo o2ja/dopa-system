@@ -25,8 +25,8 @@ services:
     environment:
       DATABASE_URL: postgresql://dopa:${POSTGRES_PASSWORD:-dopa}@db:5432/dopa
       BRIDGE_SECRET: ${BRIDGE_SECRET:?set BRIDGE_SECRET in .env}
-      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
-      OWNER_PIN: ${OWNER_PIN:-}
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?set STAFF_PASSWORD in .env}
+      TZ: Asia/Amman # daily order numbers and shift reports roll over at local midnight
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:

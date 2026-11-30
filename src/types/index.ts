@@ -63,6 +63,7 @@ export interface CreateOrderInput {
   customerPhone?: string;
   pickupTime?: string | null; // ISO
   notes?: string;
+  receiptUrl?: string | null; // required for CliQ orders from the website / QR
   shiftId?: string | null;
   clientId?: string | null; // POS offline queue id: re-sending the same one returns the existing order
   discount?: { type: "percent" | "fixed"; value: number } | null; // percent 1-100, or fils
@@ -92,6 +93,7 @@ export interface PrintPayload {
   notes?: string | null;
   items: {
     name: string;
+    nameAr?: string; // printed instead of name when set
     variant?: string | null;
     modifiers: string[];
     quantity: number;

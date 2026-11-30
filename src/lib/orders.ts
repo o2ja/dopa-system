@@ -111,9 +111,9 @@ export async function createOrder(input: CreateOrderInput) {
   }
   if (source === "pos" && !shiftId) throw new OrderError("Open a shift first");
 
-  // shortcut: daily number = today's count + 1 inside a transaction; SQLite serializes writes so it's safe here.
-  // On Postgres/MySQL with many concurrent tills, switch to a per-branch counter row with UPDATE ... RETURNING.
+  // Daily number = today's count + 1. The per-branch lock (held until commit) stops two tills getting the same one.
   const order = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${branchId}))`;
     const number = (await tx.order.count({ where: { branchId, createdAt: { gte: startOfToday() } } })) + 1;
     return tx.order.create({
       data: {

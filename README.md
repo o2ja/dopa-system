@@ -1,17 +1,20 @@
 # Dopa — Cafe House & Restaurant System
 
-Customer site + QR/pickup ordering, POS, admin panel and a local ESC/POS print bridge. Next.js 16 + Prisma (SQLite locally).
+Customer site + QR/pickup ordering, POS, admin panel and a local ESC/POS print bridge. Next.js 16 + Prisma + PostgreSQL.
 
 ## Run locally
 ```bash
 npm install
-npx prisma db push
-npm run db:seed
+cp .env.example .env  # then set BRIDGE_SECRET and STAFF_PASSWORD
+docker compose up -d db
+npx prisma migrate deploy
+npm run db:seed       # branches + demo menu. WIPES orders and shifts: first install only
+npm run menu:import -- --replace   # the real menu from dopa_menu_pos.xlsx, hides the demo items
 npm run dev            # http://localhost:3000
 ```
 - `/` customer site · `/b/branch-1?table=5` QR dine-in · `/b/branch-1` pickup (CliQ)
 - `/pos` POS · `/admin` admin panel
-- `.env`: `DATABASE_URL`, `BRIDGE_SECRET` (shared with print bridges), `STAFF_PASSWORD` (Basic auth for `/pos` + `/admin`; empty = open, dev only)
+- `.env`: `DATABASE_URL`, `BRIDGE_SECRET` (shared with print bridges), `STAFF_PASSWORD` (login for `/pos` + `/admin`; empty = open, dev only)
 
 ## Smoke test
 With the server running: `npm run smoke -- http://localhost:3000` (creates test orders; re-seed afterwards).
@@ -20,4 +23,4 @@ With the server running: `npm run smoke -- http://localhost:3000` (creates test 
 See [`print-bridge/README.md`](print-bridge/README.md). One per branch, `DRY_RUN=true` writes tickets to `print-bridge/debug-receipts/`.
 
 ## VPS
-Switch `provider` in `prisma/schema.prisma` to `postgresql`/`mysql`, set `DATABASE_URL`, `npx prisma db push`, `npm run build && npm start`. Set `STAFF_PASSWORD` and a strong `BRIDGE_SECRET`.
+`docker compose up -d --build` (needs `BRIDGE_SECRET`, `STAFF_PASSWORD`, `POSTGRES_PASSWORD` in `.env`; migrations run on start). First install: `docker compose exec web npx tsx prisma/seed.ts`, then `docker compose exec web npm run menu:import -- --replace`.

@@ -20,10 +20,10 @@ export function sendToPrinter(ip, bytes) {
 }
 
 /** DRY_RUN: write a readable preview and the exact ESC/POS bytes instead of printing. */
-export async function writeDebug(job, { bytes, text }) {
+export async function writeDebug(job, { bytes, text, png }) {
   await mkdir(DEBUG_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const base = path.join(DEBUG_DIR, `${stamp}-${job.station}-${job.jobType}-${String(job.id).slice(-6)}`);
-  await Promise.all([writeFile(`${base}.txt`, text, "utf8"), writeFile(`${base}.bin`, bytes)]);
+  await Promise.all([writeFile(`${base}.txt`, text, "utf8"), writeFile(`${base}.bin`, bytes), png && writeFile(`${base}.png`, png)]);
   return `${base}.txt`;
 }

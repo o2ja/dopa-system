@@ -5,6 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sendToPrinter } from "./printer.js";
+import { renderJob } from "./receipt-renderer.js";
 
 const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -20,13 +21,18 @@ const reachable = (ip) =>
     s.once("error", (e) => resolve(e.code ?? e.message));
   });
 
+// Same renderer as real orders, so this also proves Arabic comes out right on the paper.
 const ticket = (station, ip, drawer) =>
-  Buffer.concat([
-    Buffer.from([0x1b, 0x40, 0x1b, 0x61, 1, 0x1b, 0x45, 1]),
-    Buffer.from(`\nDOPA TEST - ${station.toUpperCase()} STATION\n(${ip})\n${new Date().toLocaleString()}\n\n\n\n`, "ascii"),
-    Buffer.from([0x1d, 0x56, 66, 0]),
-    ...(drawer ? [Buffer.from([0x1b, 0x70, 0, 25, 250])] : []),
-  ]);
+  renderJob({
+    jobType: "ticket",
+    openCashDrawer: drawer,
+    payload: {
+      title: `TEST - ${station.toUpperCase()} (${ip})`,
+      orderNumber: 0,
+      createdAt: new Date().toISOString(),
+      items: [{ name: "Test", nameAr: "طباعة تجريبية", quantity: 1 }],
+    },
+  }).bytes;
 
 const rows = [];
 for (const station of STATIONS) {

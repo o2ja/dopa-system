@@ -1,85 +1,221 @@
-import { Doc } from "./escpos.js";
+// 80mm thermal tickets drawn on a canvas and sent as an ESC/POS raster image,
+// so Arabic (shaped, right-to-left) and English print on any printer with no code page.
+import { createCanvas } from "@napi-rs/canvas";
 
-const TZ = "Asia/Amman";
-const fmtDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ });
-const fmtTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const W = 576; // printable dots on 80mm paper
+const FONT = "Tahoma, Arial, sans-serif"; // Tahoma ships with Windows and has Arabic
+const BAND = 256; // raster rows per command, small enough for cheap printer buffers
+const ARABIC = /[؀-ۿ]/;
 
-const jod = (fils) => `JOD ${(Number(fils || 0) / 1000).toFixed(2)}`;
+const fmtDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Amman" });
+const fmtTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Amman" });
 const date = (iso) => (iso ? fmtDate.format(new Date(iso)).replace(",", "") : "");
-const PAY = { cash: "CASH", cliq: "CLIQ", card: "CARD / VISA" };
+export const money = (fils) => (Number(fils || 0) / 1000).toFixed(3);
+const PAY = { cash: "نقداً", cliq: "CliQ", card: "بطاقة" };
+const SIZE_AR = { Small: "صغير", Medium: "وسط", Large: "كبير", Regular: "عادي", Meal: "وجبة" };
 
-function where(p) {
-  if (p.tableNumber != null) return `TABLE ${p.tableNumber}`;
-  if (p.source === "pickup") return p.pickupTime ? `PICKUP ${fmtTime.format(new Date(p.pickupTime))}` : "PICKUP";
-  if (p.source === "qr") return "QR ORDER";
-  return "COUNTER";
+function orderType(p) {
+  if (p.tableNumber != null) return `صالة - طاولة ${p.tableNumber}`;
+  if (p.source === "pickup" && p.pickupTime) return `سفري - استلام ${fmtTime.format(new Date(p.pickupTime))}`;
+  return "سفري";
 }
 
-function banner(doc, p) {
-  if (p.reprint) doc.line("** REPRINT **", { align: "center", bold: true, w: 2, h: 2 }).feed(1);
+const measure = createCanvas(1, 1).getContext("2d");
+const font = (size, bold) => `${bold ? "bold " : ""}${size}px ${FONT}`;
+
+/** Word-wrap to `width` dots; a word wider than the line is hard-split. */
+function wrap(text, size, bold, width) {
+  measure.font = font(size, bold);
+  const fits = (s) => measure.measureText(s).width <= width;
+  const lines = [];
+  let cur = "";
+  for (let word of String(text ?? "").split(/\s+/).filter(Boolean)) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (fits(next)) {
+      cur = next;
+      continue;
+    }
+    if (cur) lines.push(cur);
+    while (!fits(word) && word.length > 1) {
+      let n = word.length - 1;
+      while (n > 1 && !fits(word.slice(0, n))) n--;
+      lines.push(word.slice(0, n));
+      word = word.slice(n);
+    }
+    cur = word;
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }
 
-/** Kitchen/coffee prep ticket: big order number, big item lines, no prices. */
+function draw(ctx, text, x, y, size, bold, align = "center") {
+  ctx.font = font(size, bold);
+  ctx.direction = ARABIC.test(text) ? "rtl" : "ltr";
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+}
+
+/** Blocks stacked top to bottom; each knows its height and how to paint itself. */
+function page() {
+  const blocks = [];
+  const preview = [];
+  const add = (h, paint) => blocks.push({ h, paint });
+
+  const text = (value, { size = 28, bold = false } = {}) => {
+    for (const line of wrap(value, size, bold, W - 16)) {
+      preview.push(line);
+      add(Math.ceil(size * 1.4), (ctx, y) => draw(ctx, line, W / 2, y + size * 0.15, size, bold));
+    }
+  };
+
+  const gap = (h = 12) => add(h, () => {});
+
+  const boxed = (value, { size, width = W - 8, pad = 14 }) => {
+    preview.push(`[ ${value} ]`);
+    add(size + pad * 2 + 8, (ctx, y) => {
+      ctx.lineWidth = 4;
+      ctx.strokeRect((W - width) / 2, y + 2, width, size + pad * 2);
+      draw(ctx, value, W / 2, y + pad + 2, size, true);
+    });
+  };
+
+  /** Right-to-left bordered table: widths[0] / cells[0] is the rightmost column. */
+  const tableRow = (widths, cells, { size = 26, bold = false } = {}) => {
+    // each cell: array of [text, size, bold] lines
+    const cols = cells.map((cell, i) =>
+      [].concat(cell).flatMap((c) => {
+        const { t, s = size, b = bold } = typeof c === "object" ? c : { t: c };
+        return wrap(t, s, b, widths[i] - 12).map((line) => ({ line, s, b }));
+      }),
+    );
+    preview.push("| " + cells.map((cell) => [].concat(cell).map((c) => c?.t ?? c).join(" / ")).join(" | ") + " |");
+    const height = Math.max(...cols.map((col) => col.reduce((sum, l) => sum + Math.ceil(l.s * 1.35), 0))) + 12;
+    add(height, (ctx, y) => {
+      let right = W - 1;
+      widths.forEach((width, i) => {
+        const left = Math.max(1, right - width);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(left, y, right - left, height);
+        let ly = y + 8;
+        for (const { line, s, b } of cols[i]) {
+          // names hug the right edge (RTL), numbers are centred
+          if (i === 0) draw(ctx, line, right - 8, ly, s, b, "right");
+          else draw(ctx, line, (left + right) / 2, ly, s, b);
+          ly += Math.ceil(s * 1.35);
+        }
+        right = left;
+      });
+    });
+  };
+
+  const render = () => {
+    const height = blocks.reduce((sum, b) => sum + b.h, 0) + 8;
+    const canvas = createCanvas(W, height);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, W, height);
+    ctx.fillStyle = ctx.strokeStyle = "#000";
+    ctx.textBaseline = "top";
+    let y = 2;
+    for (const b of blocks) {
+      b.paint(ctx, y);
+      y += b.h;
+    }
+    return canvas;
+  };
+
+  return { text, gap, boxed, tableRow, render, preview };
+}
+
+/** Canvas -> GS v 0 raster commands (1 bit per dot, black where dark). */
+function raster(canvas) {
+  const { width, height } = canvas;
+  const rgba = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+  const rowBytes = width / 8;
+  const out = [];
+  for (let top = 0; top < height; top += BAND) {
+    const rows = Math.min(BAND, height - top);
+    const bits = Buffer.alloc(rowBytes * rows);
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < width; x++) {
+        const i = ((top + y) * width + x) * 4;
+        if (rgba[i] * 0.3 + rgba[i + 1] * 0.59 + rgba[i + 2] * 0.11 < 160) bits[y * rowBytes + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+    out.push(Buffer.from([0x1d, 0x76, 0x30, 0, rowBytes & 255, rowBytes >> 8, rows & 255, rows >> 8]), bits);
+  }
+  return Buffer.concat(out);
+}
+
+/** Item name cell: Arabic (or English) name, then size, add-ons and note underneath. */
+function nameCell(it, size) {
+  const sub = (t) => ({ t, s: size - 6, b: false });
+  return [
+    { t: it.nameAr || it.name },
+    ...(it.variant ? [sub(it.nameAr ? SIZE_AR[it.variant] ?? it.variant : it.variant)] : []),
+    ...(it.modifiers ?? []).map((m) => sub(`+ ${m}`)),
+    ...(it.notes ? [sub(`ملاحظة: ${it.notes}`)] : []),
+  ];
+}
+
+/** Station prep ticket: order number first, name + quantity only, no prices. */
 function ticket(doc, p) {
-  banner(doc, p);
-  doc.para(p.title ?? "TICKET", { align: "center", bold: true, w: 2, h: 2 });
-  doc.line(p.branchName ?? "", { align: "center" });
-  doc.feed(1);
-  if (p.orderNumber != null) doc.line(`#${p.orderNumber}`, { align: "center", bold: true, w: 6, h: 6 });
-  doc.feed(1);
-  doc.para(where(p), { align: "center", bold: true, w: 2, h: 2 });
-  if (p.customerName) doc.para(p.customerName, { align: "center", bold: true });
-  doc.rule("=");
-  for (const it of p.items ?? []) {
-    doc.para(`${it.quantity} x ${it.name}`, { bold: true, w: 2, h: 2 });
-    if (it.variant) doc.para(`  ${it.variant}`, { bold: true, w: 1, h: 2 });
-    for (const m of it.modifiers ?? []) doc.para(`  + ${m}`, { bold: true, w: 1, h: 2 });
-    if (it.notes) doc.para(`  NOTE: ${it.notes}`, { bold: true, w: 1, h: 2 });
-    doc.line("");
+  if (p.reprint) doc.text("** إعادة طباعة / REPRINT **", { size: 32, bold: true });
+  if (p.orderNumber != null) doc.boxed(String(p.orderNumber), { size: 120, width: 360 });
+  doc.text(orderType(p), { size: 38, bold: true });
+  doc.text(date(p.createdAt), { size: 28 });
+  if (p.title) doc.text(p.title, { size: 24, bold: true });
+  if (p.customerName) doc.text(p.customerName, { size: 28 });
+  doc.gap();
+  const widths = [456, 120];
+  doc.tableRow(widths, ["اسم الصنف", "الكمية"], { size: 28, bold: true });
+  for (const it of p.items ?? []) doc.tableRow(widths, [nameCell(it, 34), String(it.quantity)], { size: 34, bold: true });
+  if (p.notes) {
+    doc.gap();
+    doc.text(`ملاحظات الطلب: ${p.notes}`, { size: 28, bold: true });
   }
-  doc.rule("=");
-  if (p.notes) doc.para(`ORDER NOTE: ${p.notes}`, { bold: true });
-  doc.line(date(p.createdAt), { align: "center" });
-  doc.feed(4);
 }
 
-/** Customer receipt with prices. */
+/** Customer receipt. */
 function receipt(doc, p) {
-  banner(doc, p);
-  doc.para(p.branchName ?? "Dopa", { align: "center", bold: true, w: 2, h: 2 });
-  doc.line(p.title ?? "CUSTOMER RECEIPT", { align: "center", bold: true });
-  doc.feed(1);
-  doc.row(p.orderNumber != null ? `Order #${p.orderNumber}` : "", date(p.createdAt), { bold: true });
-  doc.line(where(p));
-  if (p.customerName) doc.line(`Customer: ${p.customerName}`);
-  doc.rule();
-  for (const it of p.items ?? []) {
-    doc.row(`${it.quantity} x ${it.name}${it.variant ? ` (${it.variant})` : ""}`, jod(it.lineTotal));
-    for (const m of it.modifiers ?? []) doc.line(`    + ${m}`);
-    if (it.notes) doc.line(`    Note: ${it.notes}`);
+  if (p.reprint) doc.text("** إعادة طباعة / REPRINT **", { size: 30, bold: true });
+  doc.text("Dopa Cafe", { size: 52, bold: true });
+  if (p.branchName) doc.text(p.branchName, { size: 24 });
+  doc.gap();
+  if (p.orderNumber != null) doc.boxed(String(p.orderNumber), { size: 64, width: 240 });
+  doc.text(orderType(p), { size: 30, bold: true });
+  doc.text(date(p.createdAt), { size: 24 });
+  if (p.customerName) doc.text(p.customerName, { size: 26 });
+  doc.gap();
+  const widths = [256, 90, 110, 120];
+  doc.tableRow(widths, ["اسم الصنف", "الكمية", "السعر", "الإجمالي"], { size: 24, bold: true });
+  for (const it of p.items ?? [])
+    doc.tableRow(widths, [nameCell(it, 26), String(it.quantity), money(it.lineTotal / (it.quantity || 1)), money(it.lineTotal)], { size: 24 });
+  doc.gap();
+  if (p.discount) {
+    doc.text(`المجموع الفرعي: ${money(p.subtotal)}`, { size: 26 });
+    doc.text(`الخصم: ${money(p.discount)}`, { size: 26 });
   }
-  doc.rule();
-  if (p.subtotal != null && p.subtotal !== p.total) doc.row("Subtotal", jod(p.subtotal));
-  doc.row("TOTAL", jod(p.total ?? p.subtotal), { bold: true });
-  if (p.paymentMethod) doc.row("Paid by", PAY[p.paymentMethod] ?? String(p.paymentMethod).toUpperCase());
-  doc.feed(1);
-  doc.line("Thank you for visiting Dopa!", { align: "center", bold: true });
-  doc.feed(4);
+  doc.boxed(`المجموع: ${money(p.total ?? p.subtotal)}`, { size: 42 });
+  if (p.paymentMethod) doc.text(`طريقة الدفع: ${PAY[p.paymentMethod] ?? p.paymentMethod}`, { size: 26 });
+  doc.text("شكراً لزيارتكم", { size: 28, bold: true });
 }
+
+const INIT = Buffer.from([0x1b, 0x40]);
+const FEED_CUT = Buffer.from([0x1b, 0x64, 4, 0x1d, 0x56, 66, 0]);
+export const DRAWER_KICK = Buffer.from([0x1b, 0x70, 0, 25, 250]); // ESC p: RJ11 pin 2, 50ms on, 500ms off
 
 /**
- * Turns one API job into printer bytes (+ a text preview for DRY_RUN).
+ * Turns one API job into printer bytes, plus a text outline and PNG for DRY_RUN.
  * open_drawer -> pulse only. Any other job with openCashDrawer -> print, cut, then pulse.
  */
 export function renderJob(job) {
-  const doc = new Doc().init();
-  const p = job.payload ?? {};
-  if (job.jobType === "open_drawer") {
-    doc.drawer();
-  } else {
-    (job.jobType === "receipt" ? receipt : ticket)(doc, p);
-    doc.cut();
-    if (job.openCashDrawer) doc.drawer();
-  }
-  return { bytes: doc.bytes(), text: doc.text() };
+  if (job.jobType === "open_drawer") return { bytes: Buffer.concat([INIT, DRAWER_KICK]), text: "[cash drawer opens]\n" };
+  const doc = page();
+  (job.jobType === "receipt" ? receipt : ticket)(doc, job.payload ?? {});
+  const canvas = doc.render();
+  return {
+    bytes: Buffer.concat([INIT, raster(canvas), FEED_CUT, ...(job.openCashDrawer ? [DRAWER_KICK] : [])]),
+    text: doc.preview.join("\n") + "\n",
+    png: canvas.toBuffer("image/png"),
+  };
 }

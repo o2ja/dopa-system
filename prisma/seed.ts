@@ -21,7 +21,7 @@ async function main() {
       data: {
         slug: "branch-1", name: "Dopa · Jabal Amman", address: "Rainbow Street, Jabal Amman",
         phone: "0790000001", hours: "08:00-24:00", cliqAlias: "DOPAJA", cliqName: "Dopa Cafe House LLC",
-        coffeePrinterIp: "192.168.1.101", kitchenPrinterIp: "192.168.1.102", cashierPrinterIp: "192.168.1.103", pizzaPrinterIp: "192.168.1.104",
+        cashierPrinterIp: "192.168.1.50", coffeePrinterIp: "192.168.1.51", kitchenPrinterIp: "192.168.1.52", pizzaPrinterIp: "192.168.1.53",
       },
     }),
     db.branch.create({

@@ -1,8 +1,8 @@
 # Dopa print bridge
 
-A small Node.js service that runs on a mini PC / Raspberry Pi in each branch, on the same LAN as the Deloo ESC/POS printers. It polls the Dopa server every 2 seconds, prints the pending jobs over raw TCP (port 9100) and reports the result back. No npm dependencies.
+A small Node.js service that runs on a mini PC / Raspberry Pi in each branch, on the same LAN as the Deloo ESC/POS printers. It polls the Dopa server every 2 seconds, prints the pending jobs over raw TCP (port 9100) and reports the result back. One npm dependency (`@napi-rs/canvas`).
 
-Tickets are plain English ESC/POS text (80mm paper, 48 columns, Font A). No bitmaps, no fonts to install.
+Tickets are drawn on a canvas and sent as an ESC/POS raster image (80mm paper, 576 dots), so Arabic and English print without printer code pages. Fonts: Tahoma/Arial, built into Windows (on Linux install an Arabic font).
 
 ## Requirements
 
@@ -13,6 +13,7 @@ Tickets are plain English ESC/POS text (80mm paper, 48 columns, Font A). No bitm
 
 ```bash
 cd print-bridge
+npm ci
 cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 # edit .env
 node test-render.js      # offline self-test, writes samples to ./debug-receipts/
@@ -26,20 +27,24 @@ node index.js
 | `API_BASE_URL` | Dopa server URL, e.g. `http://192.168.1.10:3000` |
 | `BRANCH_ID` | This branch's slug (`branch-1`) or id. One bridge per branch. |
 | `BRIDGE_SECRET` | Must match the server's `BRIDGE_SECRET` |
-| `DRY_RUN` | `true` writes `.txt` previews and `.bin` ESC/POS bytes to `./debug-receipts/` and sends nothing to printers. Jobs are still reported as printed. |
+| `DRY_RUN` | `true` writes `.png` / `.txt` previews and `.bin` ESC/POS bytes to `./debug-receipts/` and sends nothing to printers. Jobs are still reported as printed. |
 | `COFFEE_PRINTER_IP`, `KITCHEN_PRINTER_IP`, `PIZZA_PRINTER_IP`, `CASHIER_PRINTER_IP` | Optional overrides. If empty, the IPs saved in Admin > Branches are used. |
 
 ## What gets printed
 
 | Job | Output |
 | --- | --- |
-| `ticket` (coffee / kitchen) | `COFFEE TICKET` / `KITCHEN TICKET`: huge order number, table or pickup time, large item lines with variant, modifiers and notes. No prices. |
-| `receipt` (cashier) | `CUSTOMER RECEIPT`: items with prices in JOD, total, payment method. |
+| `ticket` (coffee / kitchen / pizza) | Large boxed order number, سفري / صالة, date and time, table of اسم الصنف and الكمية with size, add-ons and notes. No prices. |
+| `receipt` (cashier) | `Dopa Cafe`, boxed order number, order type, table of name / quantity / price / total (JOD, 3 decimals), boxed المجموع. |
 | `open_drawer` | Drawer pulse only (`ESC p 0 25 250`), no paper. |
 | Receipt with `openCashDrawer` | Print, cut, then pulse the drawer. |
-| Reprint | `** REPRINT **` banner at the top. |
+| Reprint | Reprint banner at the top. |
 
-Non-ASCII characters in names print as `?` because the printers have no UTF-8 code page.
+Item names print in Arabic when the menu item has one, otherwise in English.
+
+## Local print endpoint
+
+`POST http://localhost:9110/print` with `{ "station", "jobType", "openCashDrawer", "payload" }` prints immediately; `GET /health` answers `{ "ok": true }`. It listens on this machine only and accepts browser calls from `ALLOWED_ORIGINS` (default: `API_BASE_URL`). Chrome may ask once to let the site access devices on the local network: click Allow.
 
 ## Retries
 
@@ -83,6 +88,6 @@ then `sudo systemctl enable --now dopa-bridge`. On Ctrl+C (SIGINT) the bridge fi
 - **`API unreachable`**: wrong `API_BASE_URL`, firewall, or the server is down. The bridge keeps retrying.
 - **`timed out after 5s` / `ECONNREFUSED`**: wrong printer IP, printer off, or on another subnet. Check from this machine: `Test-NetConnection <ip> -Port 9100` (PowerShell) or `nc -vz <ip> 9100`. Print the printer's self-test page to read its IP and give it a fixed address in the router.
 - **`No IP set for the ... printer`**: fill the IP in Admin > Branches or the `.env` override.
-- **Garbled characters**: the printer is not in ESC/POS mode or uses an unusual code page. Names are sent as plain ASCII.
+- **Garbled characters / pages of symbols**: the printer is not in ESC/POS mode or does not support raster images (`GS v 0`).
 - **Drawer does not open**: it must be plugged into the cashier printer's RJ11 port. Receipts only open it for paid cash orders; use "Open drawer" from the POS otherwise.
 - **Preview first**: set `DRY_RUN=true` and read the files in `./debug-receipts/`.

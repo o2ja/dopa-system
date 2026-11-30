@@ -11,7 +11,7 @@ const TICKET_TITLE: Record<Station, string> = { coffee: "COFFEE TICKET", kitchen
 export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boolean } = {}) {
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { items: true, branch: true, _count: { select: { printJobs: true } } },
+    include: { items: { include: { menuItem: { select: { nameAr: true } } } }, branch: true, _count: { select: { printJobs: true } } },
   });
   if (!order) throw new Error(`Order ${orderId} not found`);
   if (order.status === "pending_verification" || order.status === "rejected") return [];
@@ -30,6 +30,7 @@ export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boole
   };
   const toLine = (i: (typeof order.items)[number]) => ({
     name: i.name,
+    nameAr: i.menuItem.nameAr || undefined,
     variant: i.variantName,
     modifiers: (JSON.parse(i.modifiers) as OrderItemModifier[]).map((m) => m.name),
     quantity: i.quantity,

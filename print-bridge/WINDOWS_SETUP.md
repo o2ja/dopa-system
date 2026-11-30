@@ -1,6 +1,6 @@
-﻿# Print bridge on Windows, 24/7
+# Print bridge on Windows, 24/7
 
-Run in PowerShell, from the `print-bridge` folder. Needs Node 20.12+ and a filled-in `.env`.
+Copy this folder to the PC (for example `C:\dopa\print-bridge`), install Node 20.12+, double-click `install-windows.bat`, then fill in `.env`. The rest runs in PowerShell from this folder.
 
 ```powershell
 # 1. Check the printers first (add --kick-drawer to pulse the cash drawer)
