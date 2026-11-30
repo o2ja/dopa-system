@@ -58,7 +58,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                 key={c.id}
                 type="button"
                 data-tab={c.id}
-                aria-current={active === c.id}
+                aria-current={!query.trim() && active === c.id} // no active tab while searching
                 onClick={() => { setActive(c.id); lock.current = Date.now() + 900; setQuery(""); scrollTo(c.id, true); }}
                 className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink aria-[current=true]:text-ink aria-[current=true]:after:scale-x-100"
               >
