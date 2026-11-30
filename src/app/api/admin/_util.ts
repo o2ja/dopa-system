@@ -30,6 +30,7 @@ export function guard<A extends unknown[]>(fn: (...a: A) => Promise<Response>) {
       unstable_rethrow(e); // let Next's internal prerender/navigation signals through
       if (e instanceof Invalid) return fail(e.message, e.status);
       if ((e as { code?: string })?.code === "P2025") return fail("Not found", 404);
+      if ((e as { code?: string })?.code === "P2002") return fail("That name already exists", 409);
       console.error(e);
       return fail("Server error", 500);
     }

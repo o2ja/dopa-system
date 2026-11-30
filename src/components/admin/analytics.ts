@@ -35,7 +35,7 @@ export async function getAnalytics(range: Range) {
   ]);
 
   const paid = orders.filter((o) => o.paymentStatus === "paid");
-  const live = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled" && o.status !== "pending_verification");
+  const live = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled" && o.status !== "pending_verification" && o.status !== "pending_payment");
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const start = weekStart + i * DAY;

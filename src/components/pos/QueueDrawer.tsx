@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Banknote, CreditCard, Printer, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Banknote, CreditCard, Printer, RefreshCw, ShieldCheck, Smartphone, X } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { ORDER_STATUS_LABEL, PAYMENT_LABEL } from "@/types";
 import { api, hhmm } from "./api";
@@ -158,6 +158,9 @@ export default function QueueDrawer({
                       <button disabled={isBusy} onClick={() => run(o.id, () => api(`/api/pos/orders/${o.id}`, { markPaid: "card" }, "PATCH"), `#${o.number} collected by card`)} className={`flex h-14 items-center justify-center gap-2 rounded-xl border border-line px-4 font-semibold disabled:opacity-40 ${press}`}>
                         <CreditCard className="size-5" /> Card
                       </button>
+                      <button disabled={isBusy} onClick={() => run(o.id, () => api(`/api/pos/orders/${o.id}`, { markPaid: "cliq" }, "PATCH"), `#${o.number} collected by CliQ`)} className={`flex h-14 items-center justify-center gap-2 rounded-xl border border-line px-4 font-semibold disabled:opacity-40 ${press}`}>
+                        <Smartphone className="size-5" /> CliQ
+                      </button>
                     </>
                   )}
                   {next && (
@@ -167,6 +170,11 @@ export default function QueueDrawer({
                       className={`h-14 flex-1 rounded-xl font-semibold disabled:opacity-35 ${press} ${next[0] === "completed" ? "border border-ink" : "bg-ink text-paper"}`}
                     >
                       {next[1]}
+                    </button>
+                  )}
+                  {o.status === "received" && unpaid && (
+                    <button disabled={isBusy} onClick={() => run(o.id, () => api(`/api/pos/orders/${o.id}`, { status: "cancelled" }, "PATCH"), `#${o.number} declined`)} className={`h-14 rounded-xl border border-line px-4 font-semibold text-wine disabled:opacity-40 ${press}`}>
+                      Decline
                     </button>
                   )}
                   {!pending && (

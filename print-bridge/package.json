@@ -4,9 +4,16 @@
   "private": true,
   "type": "module",
   "description": "Per-branch bridge: polls the Dopa server and prints tickets/receipts on Deloo ESC/POS printers over the LAN",
-  "engines": { "node": ">=20.12" },
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "start": "node index.js",
-    "test": "node test-render.js", "test-printers": "node test-printers.js"
+    "test": "node test-render.js",
+    "test-printers": "node test-printers.js",
+    "mock-printers": "node mock-printers-ui.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1"
   }
 }

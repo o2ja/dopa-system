@@ -13,7 +13,7 @@ function sniff(b: Buffer): string | null {
   return null;
 }
 
-/** multipart field "file" (CliQ receipt or menu image) -> { url } served by /api/upload/[file]. */
+/** Staff only (see proxy.ts). multipart field "file" (menu image) -> { url } served by /api/upload/[file]. */
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");

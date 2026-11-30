@@ -1,4 +1,5 @@
 import { createOrder, OrderError } from "@/lib/orders";
+import { createPaymentSession } from "@/lib/payments";
 import type { CartLineInput, CreateOrderInput } from "@/types";
 
 const PHONE = /^07[789]\d{7}$/;
@@ -32,7 +33,9 @@ export async function POST(req: Request) {
   if (!items) return bad("Invalid cart data");
   if (typeof body.branchId !== "string") return bad("Branch is required");
   if (body.source !== "qr" && body.source !== "pickup") return bad("Invalid order source");
-  if (body.paymentMethod !== "cash" && body.paymentMethod !== "cliq") return bad("Invalid payment method");
+  // Seated table: pay staff at the table (cash / card / CliQ). Pickup: online card gateway only.
+  const methods = body.source === "qr" ? ["cash", "card", "cliq"] : ["card"];
+  if (!methods.includes(body.paymentMethod)) return bad(body.source === "qr" ? "Choose Cash, Card / Visa or CliQ" : "Pickup orders are paid online by card");
 
   const input: CreateOrderInput = {
     branchId: body.branchId,
@@ -40,7 +43,6 @@ export async function POST(req: Request) {
     paymentMethod: body.paymentMethod,
     items,
     notes: str(body.notes, 300),
-    receiptUrl: typeof body.receiptUrl === "string" ? body.receiptUrl : null,
   };
 
   if (body.source === "qr") {
@@ -58,7 +60,10 @@ export async function POST(req: Request) {
 
   try {
     const order = await createOrder(input);
-    return Response.json({ id: order.id }, { status: 201 });
+    // If the provider is down the order stays pending_payment; the tracker offers "Pay now" to retry.
+    if (order.source === "qr") return Response.json({ id: order.id, redirectUrl: `/order/${order.id}` }, { status: 201 });
+    const pay = await createPaymentSession(order).catch((e) => (console.error(e), null));
+    return Response.json({ id: order.id, redirectUrl: pay?.redirectUrl ?? `/order/${order.id}` }, { status: 201 });
   } catch (e) {
     if (e instanceof OrderError) return bad(e.message, e.status);
     console.error(e);

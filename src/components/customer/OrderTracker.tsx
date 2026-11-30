@@ -9,7 +9,7 @@ import { gsap, MOTION_OK, useGSAP } from "./motion";
 import { TERMINAL_STATUSES, type OrderDTO } from "./types";
 
 const FLOW: { status: OrderStatus; hint: string }[] = [
-  { status: "pending_verification", hint: "The cashier is checking your CliQ transfer" },
+  { status: "pending_payment", hint: "Complete your card payment to send the order to the team" },
   { status: "received", hint: "Your order has reached the team" },
   { status: "preparing", hint: "We're preparing your order now" },
   { status: "ready", hint: "Your order is ready" },
@@ -67,8 +67,7 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
     };
   }, [initial.id, terminal]);
 
-  const cliq = order.paymentMethod === "cliq";
-  const steps = FLOW.filter((s) => cliq || s.status !== "pending_verification");
+  const steps = order.status === "pending_payment" ? FLOW : FLOW.slice(1);
   const idx = steps.findIndex((s) => s.status === order.status);
   const dead = order.status === "rejected" || order.status === "cancelled";
   const ready = order.status === "ready";
@@ -85,11 +84,9 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        tl.from("[data-num]", { y: 28, autoAlpha: 0, duration: 0.9 })
-          .from("[data-status]", { y: 14, autoAlpha: 0, duration: 0.6 }, 0.25)
-          .from("[data-step]", { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.08 }, 0.35)
-          .from("[data-fill]", { scaleY: 0, duration: 0.6, ease: "power2.inOut", stagger: 0.18 }, 0.6)
-          .from("[data-order]", { y: 20, autoAlpha: 0, duration: 0.7 }, 0.3);
+        tl.from("[data-num]", { y: 12, duration: 0.3 })
+          .from("[data-step]", { y: 6, duration: 0.25, stagger: 0.03 }, 0)
+          .from("[data-fill]", { scaleY: 0, duration: 0.3, ease: "power2.out", stagger: 0.06 }, 0.05);
       });
     },
     { scope: root },
@@ -137,7 +134,7 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
               {order.status === "rejected" ? "We couldn't accept this order" : "This order was cancelled"}
             </p>
             {order.rejectReason && <p className="mt-3 leading-relaxed">Reason: {order.rejectReason}</p>}
-            <p className="mt-2 text-muted">If you already transferred the amount, contact the branch and we&apos;ll sort it out.</p>
+            <p className="mt-2 text-muted">Contact the branch and we&apos;ll sort it out.</p>
             {order.branch.phone && (
               <a href={`tel:${order.branch.phone}`} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-95">
                 <Phone className="size-4" /> Contact the branch · <span className="tabular">{order.branch.phone}</span>
@@ -172,10 +169,13 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
                 );
               })}
             </ol>
-            {order.status === "pending_verification" && (
-              <p className="mt-8 border-t border-line pt-5 text-sm leading-relaxed text-muted">
-                Preparation starts only after the cashier confirms your CliQ transfer. Keep this page open; it updates by itself.
-              </p>
+            {order.status === "pending_payment" && (
+              <div className="mt-8 border-t border-line pt-5">
+                <p className="text-sm leading-relaxed text-muted">Payment not completed. We only start once it goes through.</p>
+                <a href={`/api/payments/retry/${order.id}`} className="mt-4 inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-95">
+                  Pay now
+                </a>
+              </div>
             )}
           </section>
         )}

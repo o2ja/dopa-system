@@ -65,3 +65,24 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Landing page: deep navy for the hero panel and footer. */
+@theme {
+  --color-navy: #14213a;
+}
+
+/* Public site: cart badge bump and the slow marquee strip (frozen under reduced motion by the rule above). */
+@keyframes bump {
+  40% { transform: scale(1.35); }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}

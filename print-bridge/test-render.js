@@ -1,19 +1,22 @@
 // Offline self-test: renders a coffee ticket, a kitchen ticket, a cash receipt and a drawer pulse
-// into ./debug-receipts/ and checks the ESC/POS bytes. No server, no printer.
+// into ./debug-receipts/ (.png shows the paper), checks the ESC/POS bytes and the local HTTP
+// server. No printer needed.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { writeDebug } from "./printer.js";
-import { renderJob } from "./receipt-renderer.js";
+import { money, renderJob } from "./receipt-renderer.js";
+import { createServer } from "./server.js";
 
 const base = {
-  branchName: "Dopa - Abdoun",
+  branchName: "Dopa · Jabal Amman",
   orderNumber: 42,
   source: "qr",
   tableNumber: 5,
   customerName: null,
   createdAt: new Date().toISOString(),
   items: [
-    { name: "Latte", variant: "Medium", modifiers: ["Oat milk", "Extra shot"], quantity: 2, notes: "No sugar", lineTotal: 6500 },
+    { name: "Iced Latte", nameAr: "ايس لاتيه", variant: "Medium", modifiers: ["Oat milk", "Extra shot"], quantity: 2, notes: "No sugar", lineTotal: 6500 },
+    { name: "Dopa Mix", nameAr: "دوبا ميكس", variant: null, modifiers: [], quantity: 1, notes: null, lineTotal: 1500 },
     { name: "Croissant", variant: null, modifiers: [], quantity: 1, notes: null, lineTotal: 1750 },
   ],
 };
@@ -54,7 +57,30 @@ for (const job of jobs) {
     const pulse = out.bytes.indexOf(Buffer.from([0x1b, 0x70, 0, 25, 250]));
     assert.equal(pulse > cut, job.openCashDrawer, "drawer pulse must follow the cut, and only when requested");
   }
-  for (const line of out.text.split("\n")) assert.ok(line.replace(/\s*\[[^\]]*\]$/, "").length <= 48, `line too wide: ${line}`);
+  if (job.jobType !== "open_drawer") {
+    assert.ok(out.bytes.includes(Buffer.from([0x1d, 0x76, 0x30, 0, 72, 0])), "576-dot raster missing");
+    assert.equal(/\d\.\d{3}/.test(out.text), job.jobType === "receipt", "prices on receipts only, 3 decimals");
+  }
   console.log("ok", file);
 }
-console.log("All render checks passed.");
+assert.equal(money(1500), "1.500");
+
+const printed = [];
+const server = createServer({ allowedOrigins: ["https://pos.example"], print: async (j) => printed.push(j) });
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const url = `http://127.0.0.1:${server.address().port}/print`;
+const post = async (origin, body, type = "application/json") =>
+  (await fetch(url, { method: "POST", headers: { origin, "content-type": type }, body })).status;
+const good = JSON.stringify({ station: "cashier", jobType: "open_drawer" });
+const preflight = await fetch(url, { method: "OPTIONS", headers: { origin: "https://pos.example", "access-control-request-private-network": "true" } });
+assert.equal(preflight.status, 204);
+assert.equal(preflight.headers.get("access-control-allow-origin"), "https://pos.example");
+assert.equal(preflight.headers.get("access-control-allow-private-network"), "true");
+assert.equal(await post("https://evil.example", good), 403, "foreign origin");
+assert.equal(await post("https://pos.example", good, "text/plain"), 415, "must preflight");
+assert.equal(await post("https://pos.example", "{"), 400);
+assert.equal(await post("https://pos.example", JSON.stringify({ station: "x", jobType: "ticket" })), 400);
+assert.equal(await post("https://pos.example", good), 200);
+assert.equal(printed.length, 1, "only the allowed request printed");
+server.close();
+console.log("All render and server checks passed.");

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sendToPrinter, writeDebug } from "./printer.js";
 import { renderJob } from "./receipt-renderer.js";
+import { createServer } from "./server.js";
 
 const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -39,18 +40,24 @@ async function report(id, status, errorMessage) {
 // Jobs printed but whose "printed" report failed (API blip). Never print these twice.
 const printedNotReported = new Set();
 
-async function handle(job, branch) {
+let branch = {}; // printer IPs from the last poll, used when .env leaves one empty
+
+async function print(job) {
+  const out = renderJob(job);
+  if (DRY_RUN) return log(`DRY_RUN ${job.station}/${job.jobType} ->`, await writeDebug(job, out));
+  const ip = printerIp(job.station, branch);
+  if (!ip) throw new Error(`No IP set for the ${job.station} printer`);
+  // MOCK_ORDER_TAG (simulator only): prefix the order number as text so the dashboard can label the job. Real printers would print it.
+  const tag = process.env.MOCK_ORDER_TAG === "true" && job.payload?.orderNumber != null;
+  await sendToPrinter(ip, tag ? Buffer.concat([Buffer.from(`#${job.payload.orderNumber}
+`), out.bytes]) : out.bytes);
+  log(`printed ${job.station}/${job.jobType} on ${ip}`);
+}
+
+async function handle(job) {
   try {
     if (!printedNotReported.has(job.id)) {
-      const out = renderJob(job);
-      if (DRY_RUN) {
-        log(`DRY_RUN ${job.station}/${job.jobType} ->`, await writeDebug(job, out));
-      } else {
-        const ip = printerIp(job.station, branch);
-        if (!ip) throw new Error(`No IP set for the ${job.station} printer`);
-        await sendToPrinter(ip, out.bytes);
-        log(`printed ${job.station}/${job.jobType} on ${ip}`);
-      }
+      await print(job);
       printedNotReported.add(job.id);
     }
     await report(job.id, "printed");
@@ -78,14 +85,25 @@ process.on("SIGINT", () => {
 
 log(`Print bridge for branch "${BRANCH_ID}" -> ${API_BASE_URL}${DRY_RUN ? " (DRY_RUN: nothing is sent to printers)" : ""}`);
 
+const HTTP_PORT = Number(process.env.BRIDGE_HTTP_PORT || 9110);
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || API_BASE_URL)
+  .split(",")
+  .filter((s) => s.trim())
+  .map((s) => new URL(s.trim()).origin);
+const server = createServer({ allowedOrigins, print: (job) => print({ ...job, id: job.id ?? "local" }) });
+server.on("error", (err) => log(`local HTTP server unavailable (${err.message}); polling continues`));
+server.listen(HTTP_PORT, "127.0.0.1", () => log(`Local print endpoint http://localhost:${HTTP_PORT}/print for ${allowedOrigins.join(", ")}`));
+
 let backoff = POLL_MS;
 while (running) {
   try {
-    const { branch, jobs } = await fetchPending();
+    const pending = await fetchPending();
+    branch = pending.branch;
+    const { jobs } = pending;
     backoff = POLL_MS;
     for (const job of jobs) {
       if (!running) break;
-      await handle(job, branch);
+      await handle(job);
     }
     await sleep(POLL_MS);
   } catch (err) {
@@ -94,4 +112,5 @@ while (running) {
     await sleep(backoff);
   }
 }
+server.close();
 log("Stopped.");

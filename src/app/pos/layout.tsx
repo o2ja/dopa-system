@@ -3,6 +3,7 @@ import "@/components/pos/pos.css";
 
 export const metadata: Metadata = {
   title: "POS",
+  manifest: "/manifest.json", // linked here only, so just the POS is installable
   appleWebApp: { capable: true, title: "Dopa POS", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };

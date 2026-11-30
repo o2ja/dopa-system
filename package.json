@@ -9,9 +9,10 @@
     "lint": "eslint",
     "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
+    "menu:import": "tsx scripts/import-menu.ts",
     "postinstall": "prisma generate",
     "smoke": "node scripts/smoke.mjs",
-    "test": "tsx --test src/lib/receipt-ocr.test.ts"
+    "test": "tsx --test src/lib/receipt-ocr.test.ts src/lib/payments.test.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -37,6 +38,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prisma": "^6.19.3",
+    "read-excel-file": "^9.3.20",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"

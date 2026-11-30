@@ -52,7 +52,7 @@ export default function ShiftModal({ shiftId, onClose, onClosed }: { shiftId: st
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
             <div className="zreport mx-auto max-w-xl">
               <div className="text-center">
-                <h3 className="text-2xl font-semibold">Dopa · {r.shift.branchName}</h3>
+                <h3 className="text-2xl font-semibold">{r.shift.branchName}</h3>
                 <p className="text-muted">End-of-shift report (Z)</p>
               </div>
               <dl className="mt-6 divide-y divide-line rounded-xl border border-line sm:text-lg">

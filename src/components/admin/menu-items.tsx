@@ -125,7 +125,7 @@ export function MenuItems({ categories, items, groups }: { categories: CategoryD
                         {catName.get(i.categoryId)} · {STATION_LABEL[i.station as keyof typeof STATION_LABEL]}
                       </span>
                     </span>
-                    <span className="tabular text-end text-sm">{lo === hi ? formatJOD(lo) : `${formatJOD(lo)}–${(hi / 1000).toFixed(2)}`}</span>
+                    <span className="tabular text-end text-sm">{lo === hi ? formatJOD(lo) : `${formatJOD(lo)}–${(hi / 1000).toFixed(3)}`}</span>
                   </button>
                   <Toggle checked={i.isActive} onChange={() => quickToggle(i)} label="Active" bare />
                 </li>

@@ -17,8 +17,6 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: { default: "Dopa — Cafe House & Restaurant", template: "%s · Dopa" },
   description: "Specialty coffee and an all-day kitchen across two branches. Order from your table or pre-order for pickup.",
-  manifest: "/manifest.json",
-  appleWebApp: { capable: true, title: "Dopa", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF", width: "device-width", initialScale: 1 };
