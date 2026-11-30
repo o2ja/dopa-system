@@ -1,157 +1,184 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import Link from "next/link";
-import { BranchFacts, StatusBadge, TopBar, Wordmark } from "@/components/customer/Brand";
-import { getBranches, getPopularItems } from "@/components/customer/data";
-import { hoursLabel } from "@/components/customer/hours";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { BranchFacts, StatusBadge } from "@/components/customer/Brand";
+import { SiteFooter } from "@/components/customer/SiteFooter";
+import { getBranches, getMenu } from "@/components/customer/data";
 import { LandingMotion } from "@/components/customer/LandingMotion";
-import { fromPrice } from "@/components/customer/types";
-import { formatJOD } from "@/lib/money";
+import { SignaturePicks } from "@/components/customer/SignaturePicks";
+import { SiteNav } from "@/components/customer/SiteNav";
+import type { CategoryDTO } from "@/components/customer/types";
 
-const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 font-semibold transition-[background-color,transform] active:scale-[0.98]";
+const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 font-semibold transition-[background-color,border-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98]";
 const primary = `${btn} bg-ink text-paper hover:bg-ink-2`;
+const ghost = `${btn} border border-ink/20 text-ink hover:border-ink`;
 const frame = "mx-auto w-full max-w-7xl px-4 md:px-8";
+const h2 = "font-display text-4xl font-medium leading-[1.05] tracking-[-0.025em] md:text-5xl";
+const eyebrow = "mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-gold";
+const mapsUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
-export default async function HomePage() {
-  const [branches, popular] = await Promise.all([getBranches(), getPopularItems()]);
+const blurbs: [RegExp, string][] = [
+  [/coffee|espresso|hot/i, "Espresso, flat whites and slow pours."],
+  [/cold|iced/i, "Iced coffee and chilled drinks."],
+  [/smoothie|juice/i, "Fresh-blended and squeezed to order."],
+  [/sweet|bakery|dessert/i, "Baked sweets for the table."],
+  [/breakfast/i, "Slow mornings, done properly."],
+  [/pizza/i, "Stone-baked, straight from the oven."],
+  [/burger|sandwich/i, "Hand-built and made to order."],
+  [/pasta|salad/i, "Fresh from the kitchen."],
+];
+const blurb = (name: string) => blurbs.find(([re]) => re.test(name))?.[1] ?? "Made fresh to order.";
+
+/** Popular items first; topped up with the first available item of each category so the grid is always full. */
+function signaturePicks(categories: CategoryDTO[]) {
+  const all = categories.flatMap((c) => c.items.filter((i) => i.available).map((i) => ({ ...i, category: c.name })));
+  const picks = all.filter((i) => i.isPopular).slice(0, 6);
+  for (const c of categories) {
+    if (picks.length >= 6) break;
+    const first = all.find((i) => i.category === c.name && !picks.some((p) => p.id === i.id));
+    if (first) picks.push(first);
+  }
+  return picks;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="flex-1" aria-busy aria-label="Loading" />}>
+      <Home />
+    </Suspense>
+  );
+}
+
+// One card per main section (coffee, cold drinks, kitchen, pizza...), not just the first six drink categories.
+const GATEWAY = [/hot (drinks|coffee)/i, /iced|cold/i, /burger|sandwich/i, /pizza/i, /breakfast/i, /smoothie|juice/i];
+function gatewayCategories(categories: CategoryDTO[]) {
+  const withItems = categories.filter((c) => c.items.length > 0);
+  const picked = GATEWAY.map((re) => withItems.find((c) => re.test(c.name))).filter((c): c is CategoryDTO => !!c);
+  const unique = [...new Set(picked)];
+  return [...unique, ...withItems.filter((c) => !unique.includes(c))].slice(0, 6);
+}
+
+async function Home() {
+  await connection(); // open/closed and sold-out state must be live, never baked at build time
+  const branches = await getBranches();
+  const menu = branches[0] ? await getMenu(branches[0].slug) : null;
+  const categories = menu?.categories ?? [];
+  const picks = signaturePicks(categories);
+  const gateway = gatewayCategories(categories);
 
   return (
     <LandingMotion>
-      <TopBar
-        action={
-          <nav aria-label="Main" className="flex items-center gap-1 text-sm font-medium">
-            {popular.length > 0 && (
-              <a href="#menu" className="hidden min-h-11 items-center px-4 text-ink-2 transition-colors hover:text-ink sm:inline-flex">Most ordered</a>
-            )}
-            <a href="#how" className="hidden min-h-11 items-center px-4 text-ink-2 transition-colors hover:text-ink sm:inline-flex">How it works</a>
-            <a href="#branches" className={`${btn} ms-2 min-h-11 bg-ink px-6 text-paper hover:bg-ink-2`}>Order now</a>
-          </nav>
-        }
-      />
+      <SiteNav branch={menu?.branch ?? null} />
 
       <main className="flex-1">
-        <section className={`${frame} grid gap-14 pt-14 pb-20 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-20 lg:pt-24 lg:pb-32`}>
+        <section className={`${frame} grid gap-12 pt-14 pb-20 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-20 lg:pt-24 lg:pb-28`}>
           <div>
-            <h1 data-hero-title className="max-w-[14ch] font-display text-[2.75rem] font-medium leading-[1.02] tracking-[-0.03em] sm:text-6xl xl:text-[5.25rem]">
-              Specialty coffee and an all-day kitchen
+            <p data-hero className={eyebrow}>Amman, Jordan</p>
+            <h1 data-hero-title className="max-w-[12ch] font-display text-[2.75rem] font-medium leading-[1.02] tracking-[-0.03em] sm:text-6xl xl:text-[5.25rem]">
+              Crafted for the daily ritual.
             </h1>
             <p data-hero className="mt-7 max-w-md text-lg leading-relaxed text-ink-2">
-              Dopa Cafe House &amp; Restaurant, in Amman. Scan the code at your table, or order ahead and collect it ready.
+              Specialty coffee, kitchen &amp; freshly baked pizza.
             </p>
-            <div data-hero className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3">
-              <a href="#branches" className={primary}>
-                Order now <ArrowRight className="size-4" />
-              </a>
-              <a href="#how" className="inline-flex min-h-12 items-center font-semibold underline decoration-gold decoration-2 underline-offset-8">
-                How it works
-              </a>
+            <div data-hero className="mt-9 flex flex-wrap items-center gap-3">
+              <Link href="/menu" className={primary}>Explore Menu</Link>
+              <Link href="/menu" className={ghost}>Order Now <ArrowRight className="size-4" /></Link>
             </div>
-            <ul data-hero className="mt-12 max-w-md divide-y divide-line border-y border-line text-sm">
-              {branches.map((b) => (
-                <li key={b.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-                  <span className="font-medium">{b.name}</span>
-                  <span className="flex items-center gap-3 text-muted">
-                    <StatusBadge open={b.isOpen} />
-                    <span className="tabular">{hoursLabel(b.hours)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
           </div>
-
-          {popular.length > 0 && (
-            <section id="menu" aria-labelledby="menu-h" data-hero className="scroll-mt-6 rounded-card border border-line bg-card p-7 md:p-10">
-              <h2 id="menu-h" className="font-display text-3xl font-medium tracking-tight">Most ordered</h2>
-              <p className="mt-1 text-muted">What our regulars come back for.</p>
-              <ul className="mt-8 space-y-4">
-                {popular.map((it) => {
-                  const { price, from } = fromPrice(it);
-                  return (
-                    <li key={it.id} className="flex items-baseline gap-3">
-                      <span className="min-w-0 truncate font-display text-lg">{it.name}</span>
-                      <span aria-hidden className="min-w-4 flex-1 border-b border-dotted border-sand" />
-                      <span className="tabular shrink-0 font-medium">
-                        {from && <span className="me-1.5 text-sm font-normal text-muted">from</span>}
-                        {formatJOD(price)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-8 border-t border-line pt-5 text-sm text-muted">The full menu is inside each branch.</p>
-            </section>
-          )}
+          <div data-hero aria-hidden className="relative hidden aspect-[4/5] overflow-hidden rounded-card bg-navy lg:block">
+            <div className="absolute inset-6 rounded-[0.6rem] border border-paper/15" />
+            <p className="absolute top-10 start-10 text-sm uppercase tracking-[0.18em] text-sand">Coffee · Kitchen · Pizza</p>
+            <p className="absolute bottom-10 start-10 font-display text-[9rem] font-medium leading-none tracking-[-0.04em] text-paper/90">Dopa</p>
+          </div>
         </section>
 
-        <section id="branches" aria-labelledby="branches-h" data-reveal className={`${frame} scroll-mt-4 pb-24 lg:pb-36`}>
-          <h2 id="branches-h" data-r className="mb-10 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.025em] md:text-5xl">
-            Two branches. Order from the closest.
-          </h2>
+        {picks.length > 0 && menu && (
+          <section aria-labelledby="picks-h" data-reveal className={`${frame} pb-20 lg:pb-28`}>
+            <div data-r className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className={eyebrow}>Signature picks</p>
+                <h2 id="picks-h" className={h2}>What we are known for</h2>
+              </div>
+              <Link href="/menu" className="inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline">View full menu <ArrowRight className="size-4" /></Link>
+            </div>
+            <SignaturePicks branch={menu.branch} picks={picks} />
+          </section>
+        )}
+
+        {categories.length > 0 && (
+          <section aria-labelledby="cats-h" data-reveal className="bg-paper-2 py-20 lg:py-28">
+            <div className={frame}>
+              <h2 id="cats-h" data-r className={`${h2} mb-10`}>Browse by section</h2>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {gateway.map((c) => (
+                  <li key={c.id} data-r>
+                    <Link
+                      href={`/menu?category=${c.id}`}
+                      className="group flex h-full min-h-44 flex-col justify-between rounded-card border border-line bg-card p-6 transition-[border-color,transform,box-shadow] duration-300 hover:border-ink/40 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-safe:hover:-translate-y-1"
+                    >
+                      <span className="tabular text-sm text-muted">{c.items.length} {c.items.length === 1 ? "item" : "items"}</span>
+                      <span>
+                        <span className="block font-display text-2xl font-medium tracking-tight">{c.name}</span>
+                        <span className="mt-1 block text-sm text-muted">{blurb(c.name)}</span>
+                        <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">Browse <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" /></span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        <section id="about" aria-labelledby="about-h" data-reveal className="scroll-mt-20 py-20 lg:py-28">
+          <div className={`${frame} grid gap-12 lg:grid-cols-2 lg:gap-24`}>
+            <div data-r>
+              <p className={eyebrow}>The Dopa craft</p>
+              <h2 id="about-h" className={h2}>Slow hands. Honest ingredients.</h2>
+            </div>
+            <div data-r className="space-y-6 text-lg leading-relaxed text-ink-2">
+              <p>Every espresso is pulled fresh, one cup at a time, from beans we choose for how they taste, not how they travel.</p>
+              <p>The kitchen cooks to order, from a full breakfast to burgers and pasta. Pizza comes out of the oven when you do, not before.</p>
+              <p>Stay for the afternoon, or order ahead and collect it ready. Either way, it is made for you.</p>
+            </div>
+          </div>
+        </section>
+
+        <div aria-hidden className="overflow-hidden border-y border-line bg-navy py-4 text-paper">
+          <div className="marquee-track flex w-max gap-10 whitespace-nowrap font-display text-2xl">
+            {[0, 1].flatMap((n) =>
+              ["Fresh espresso", "Made to order", "Pizza from the oven", "Baked daily", "Slow mornings", "Late kitchen"].map((t) => (
+                <span key={`${n}-${t}`} className="flex gap-10">{t}<span className="text-sand">·</span></span>
+              )),
+            )}
+          </div>
+        </div>
+
+        <section id="visit" aria-labelledby="visit-h" data-reveal className={`${frame} scroll-mt-20 py-20 lg:py-28`}>
+          <h2 id="visit-h" data-r className={`${h2} mb-10`}>Visit us</h2>
           <div className="border-b border-line">
             {branches.map((b) => (
-              <article key={b.id} data-r className="grid gap-6 border-t border-line py-9 md:grid-cols-[1fr_1.2fr] lg:grid-cols-[1fr_1.2fr_auto] lg:items-center lg:gap-12">
+              <article key={b.id} data-r className="grid gap-6 border-t border-line py-9 md:grid-cols-[1fr_1.2fr_auto] md:items-start lg:gap-12">
                 <div>
                   <h3 className="font-display text-3xl font-medium tracking-tight">{b.name}</h3>
                   <StatusBadge open={b.isOpen} className="mt-2" />
+                  <div aria-hidden className="mt-5 grid h-28 place-items-center rounded-card border border-line bg-paper-2 [background-image:linear-gradient(var(--color-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-line)_1px,transparent_1px)] [background-size:28px_28px]">
+                    <MapPin className="size-6 text-navy" />
+                  </div>
                 </div>
                 <BranchFacts branch={b} />
-                <Link href={`/b/${b.slug}`} className={`${primary} self-start md:col-span-2 md:justify-self-start lg:col-span-1 lg:justify-self-end`}>
-                  Order from this branch <ArrowRight className="size-4" />
-                </Link>
+                <div className="flex flex-col items-start gap-3">
+                  <a href={mapsUrl(b.address)} target="_blank" rel="noopener noreferrer" className={ghost}>Open in Google Maps</a>
+                  <Link href={`/b/${b.slug}`} className={primary}>Order from this branch <ArrowRight className="size-4" /></Link>
+                </div>
               </article>
             ))}
-          </div>
-        </section>
-
-        <section id="how" aria-labelledby="how-h" data-reveal className="scroll-mt-4 bg-paper-2 py-20 lg:py-32">
-          <div className={frame}>
-            <h2 id="how-h" data-r className="mb-12 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.025em] md:text-5xl">
-              Order the way that suits you
-            </h2>
-            <div className="grid gap-12 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-line">
-              <article data-r className="lg:pe-16">
-                <h3 className="font-display text-2xl font-medium tracking-tight md:text-3xl">From your table</h3>
-                <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">
-                  Scan the QR code on your table, choose what you fancy, and we bring it to you. Pay by card at the counter.
-                </p>
-              </article>
-              <article data-r className="lg:ps-16">
-                <h3 className="font-display text-2xl font-medium tracking-tight md:text-3xl">Order ahead, then collect</h3>
-                <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">
-                  Pick a pickup time and we start preparing once the branch accepts your order. Pay by card when you collect it.
-                </p>
-              </article>
-            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className={`${frame} pt-16`}>
-          {/* leading >1 keeps the "p" descender inside its own box so it never reaches the columns below */}
-          <p className="select-none font-display text-[clamp(5rem,26vw,16rem)] font-medium leading-[1.1] tracking-[-0.04em] text-sand" aria-hidden>Dopa</p>
-          <div className="mt-8 grid gap-10 border-t border-line pt-10 pb-12 sm:grid-cols-2 lg:grid-cols-3">
-            {branches.map((b) => (
-              <div key={b.id}>
-                <p className="mb-3 font-display text-xl">{b.name}</p>
-                <div className="text-ink-2"><BranchFacts branch={b} /></div>
-              </div>
-            ))}
-            <div>
-              <Wordmark />
-              <p className="mt-2 text-sm text-muted">Amman, Jordan</p>
-            </div>
-          </div>
-        </div>
-        <div className="border-t border-line text-sm text-muted">
-          <div className={`${frame} flex flex-wrap items-center gap-x-1 py-2`}>
-            <span className="me-2">Demo</span>
-            <Link href="/" className="inline-flex min-h-11 items-center px-3 hover:text-ink">Home</Link>
-            <Link href="/b/branch-1?table=5" className="inline-flex min-h-11 items-center px-3 hover:text-ink">QR · Table 5</Link>
-            <a href="/pos" className="inline-flex min-h-11 items-center px-3 hover:text-ink">POS</a>
-            <a href="/admin" className="inline-flex min-h-11 items-center px-3 hover:text-ink">Admin</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </LandingMotion>
   );
 }

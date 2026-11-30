@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node index.js",
     "test": "node test-render.js",
-    "test-printers": "node test-printers.js"
+    "test-printers": "node test-printers.js",
+    "mock-printers": "node mock-printers-ui.js"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1"

@@ -6,7 +6,7 @@ import { bad, handle, readJson, toOrderDTO } from "../../_lib";
 
 const FLOW = ["received", "preparing", "ready", "completed"];
 
-/** Body: `{ status }` advances the order; `{ markPaid: "cash" | "card" }` collects an unpaid QR order. */
+/** Body: `{ status }` advances the order; `{ markPaid: "cash" | "card" | "cliq" }` collects an unpaid QR order. */
 export function PATCH(req: Request, ctx: RouteContext<"/api/pos/orders/[id]">) {
   return handle(async () => {
     const { id } = await ctx.params;
@@ -15,7 +15,7 @@ export function PATCH(req: Request, ctx: RouteContext<"/api/pos/orders/[id]">) {
     if (!order) throw new OrderError("Order not found", 404);
 
     if (b.markPaid !== undefined) {
-      if (b.markPaid !== "cash" && b.markPaid !== "card") return bad("Invalid payment method");
+      if (b.markPaid !== "cash" && b.markPaid !== "card" && b.markPaid !== "cliq") return bad("Invalid payment method");
       if (order.paymentStatus !== "unpaid") throw new OrderError("Order is already paid", 409);
       // Money lands in the drawer of the shift that is open now, not the one the order was created in.
       const shift = await db.shift.findFirst({ where: { branchId: order.branchId, status: "open" } });

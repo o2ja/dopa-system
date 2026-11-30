@@ -165,7 +165,7 @@ model Order {
   shiftId        String?
   clientId       String?   @unique // POS-generated UUID: makes offline sync idempotent
   source         String // pos | qr | pickup
-  status         String // pending_verification (= awaiting online payment) | received | preparing | ready | completed | rejected | cancelled | voided
+  status         String // pending_payment (online card, awaiting provider webhook) | pending_verification (CliQ at POS, awaiting cashier) | received | preparing | ready | completed | rejected | cancelled | voided
   paymentMethod  String // cash | cliq | card
   paymentStatus  String // unpaid | pending_verification | paid | rejected
   receiptUrl     String?

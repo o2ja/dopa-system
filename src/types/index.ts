@@ -4,6 +4,7 @@ export type PrintJobType = "ticket" | "receipt" | "open_drawer";
 export type PrintJobStatus = "pending" | "printed" | "failed";
 export type OrderSource = "pos" | "qr" | "pickup";
 export type OrderStatus =
+  | "pending_payment"
   | "pending_verification"
   | "received"
   | "preparing"
@@ -32,6 +33,7 @@ export interface ReceiptVerification {
 export type CategoryKind = "coffee" | "restaurant";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  pending_payment: "Awaiting payment",
   pending_verification: "Awaiting payment",
   received: "Received",
   preparing: "Preparing",

@@ -26,6 +26,12 @@ services:
       DATABASE_URL: postgresql://dopa:${POSTGRES_PASSWORD:-dopa}@db:5432/dopa
       BRIDGE_SECRET: ${BRIDGE_SECRET:?set BRIDGE_SECRET in .env}
       STAFF_PASSWORD: ${STAFF_PASSWORD:?set STAFF_PASSWORD in .env}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      PAYMENT_MODE: ${PAYMENT_MODE:-} # set "mock" in .env for testing; production refuses implicit mock
+      PAYMENT_PROFILE_ID: ${PAYMENT_PROFILE_ID:-}
+      PAYMENT_API_KEY: ${PAYMENT_API_KEY:-}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
       TZ: Asia/Amman # daily order numbers and shift reports roll over at local midnight
     ports:
       - "${WEB_PORT:-3000}:3000"

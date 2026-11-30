@@ -47,7 +47,10 @@ async function print(job) {
   if (DRY_RUN) return log(`DRY_RUN ${job.station}/${job.jobType} ->`, await writeDebug(job, out));
   const ip = printerIp(job.station, branch);
   if (!ip) throw new Error(`No IP set for the ${job.station} printer`);
-  await sendToPrinter(ip, out.bytes);
+  // MOCK_ORDER_TAG (simulator only): prefix the order number as text so the dashboard can label the job. Real printers would print it.
+  const tag = process.env.MOCK_ORDER_TAG === "true" && job.payload?.orderNumber != null;
+  await sendToPrinter(ip, tag ? Buffer.concat([Buffer.from(`#${job.payload.orderNumber}
+`), out.bytes]) : out.bytes);
   log(`printed ${job.station}/${job.jobType} on ${ip}`);
 }
 

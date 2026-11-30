@@ -182,9 +182,9 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
           {!canOrder ? (
             <Notice dot="bg-wine" title="This branch is closed right now" text={`You can browse the menu. Ordering opens again during opening hours (${hoursLabel(branch.hours)}).`} />
           ) : table ? (
-            <Notice dot="bg-sage" title={`Table ${table}`} text="We'll bring your order to your table. Pay by card at the counter." />
+            <Notice dot="bg-sage" title={`Table ${table}`} text="We'll bring your order to your table. Pay securely by card online." />
           ) : (
-            <Notice dot="bg-gold" title="Pickup order" text="Order ahead, then collect it from the branch at the time you choose. Pay by card when you collect." />
+            <Notice dot="bg-gold" title="Pickup order" text="Order ahead, then collect it from the branch at the time you choose. Pay securely by card online." />
           )}
 
           <label className="relative mt-5 block max-w-md">

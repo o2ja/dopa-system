@@ -35,7 +35,7 @@ const itemDTO = (
 ): ItemDTO => ({
   id: m.id,
   name: m.name,
-  description: m.description,
+  description: /^one\s*size$/i.test(m.description.trim()) ? "" : m.description, // import placeholder, not copy
   basePrice: m.basePrice,
   isPopular: m.isPopular,
   available,

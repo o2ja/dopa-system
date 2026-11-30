@@ -14,7 +14,7 @@ export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boole
     include: { items: { include: { menuItem: { select: { nameAr: true } } } }, branch: true, _count: { select: { printJobs: true } } },
   });
   if (!order) throw new Error(`Order ${orderId} not found`);
-  if (order.status === "pending_verification" || order.status === "rejected") return [];
+  if (order.status === "pending_verification" || order.status === "pending_payment" || order.status === "rejected") return [];
   if (order._count.printJobs > 0 && !opts.reprint) return [];
 
   const base = {

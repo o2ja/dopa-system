@@ -17,7 +17,7 @@ export function GET(req: Request) {
         orderBy: { createdAt: "asc" },
       }),
       db.order.count({
-        where: { branchId: branch.id, status: { notIn: ["rejected", "cancelled"] }, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } },
+        where: { branchId: branch.id, status: { notIn: ["rejected", "cancelled", "pending_payment"] }, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } },
       }),
       db.branchItemAvailability.findMany({ where: { branchId: branch.id, isAvailable: false }, select: { itemId: true } }),
     ]);

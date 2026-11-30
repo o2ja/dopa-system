@@ -5,14 +5,21 @@ import { fileURLToPath } from "node:url";
 
 const DEBUG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "debug-receipts");
 const PORT = 9100;
+
+/** "host" or "host:port" (port defaults to 9100). */
+export function parseAddr(addr) {
+  const [host, port] = String(addr).trim().split(":");
+  return { host, port: Number(port) || PORT };
+}
 const TIMEOUT_MS = 5000;
 
 /** Raw TCP to the printer. Resolves once the bytes are flushed and the socket is closed. */
 export function sendToPrinter(ip, bytes) {
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection({ host: ip, port: PORT });
+    const { host, port } = parseAddr(ip);
+    const socket = net.createConnection({ host, port });
     socket.setTimeout(TIMEOUT_MS);
-    socket.once("timeout", () => socket.destroy(new Error(`Printer ${ip}:${PORT} timed out after ${TIMEOUT_MS / 1000}s`)));
+    socket.once("timeout", () => socket.destroy(new Error(`Printer ${host}:${port} timed out after ${TIMEOUT_MS / 1000}s`)));
     socket.once("error", reject);
     socket.once("close", (hadError) => !hadError && resolve());
     socket.once("connect", () => socket.end(bytes));

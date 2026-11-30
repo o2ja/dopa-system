@@ -12,7 +12,7 @@
     "menu:import": "tsx scripts/import-menu.ts",
     "postinstall": "prisma generate",
     "smoke": "node scripts/smoke.mjs",
-    "test": "tsx --test src/lib/receipt-ocr.test.ts"
+    "test": "tsx --test src/lib/receipt-ocr.test.ts src/lib/payments.test.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

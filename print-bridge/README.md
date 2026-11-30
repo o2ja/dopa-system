@@ -91,3 +91,9 @@ then `sudo systemctl enable --now dopa-bridge`. On Ctrl+C (SIGINT) the bridge fi
 - **Garbled characters / pages of symbols**: the printer is not in ESC/POS mode or does not support raster images (`GS v 0`).
 - **Drawer does not open**: it must be plugged into the cashier printer's RJ11 port. Receipts only open it for paid cash orders; use "Open drawer" from the POS otherwise.
 - **Preview first**: set `DRY_RUN=true` and read the files in `./debug-receipts/`.
+
+## Virtual printers (dev only)
+
+`npm run mock-printers` starts four fake Deloo printers (Cashier 9101, Coffee 9102, Kitchen 9103, Pizza 9104; `MOCK_PORT_BASE` shifts them) and a dashboard at http://localhost:9199 that renders each received receipt, flags cash-drawer kicks and updates live. It refuses to run with `NODE_ENV=production`.
+
+Point the bridge at it with `.env.mock` (copy its lines into `.env`): `COFFEE_PRINTER_IP=127.0.0.1:9102` etc. (`host:port`, port defaults to 9100). Env values override the IPs saved in Admin > Branches, so setting all four in `.env` is enough; leave `DRY_RUN=false`. `node mock-printers-ui.js --selftest` checks the decoder. Check with `npm run test-printers -- --kick-drawer`.

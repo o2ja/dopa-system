@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sendToPrinter } from "./printer.js";
+import { parseAddr, sendToPrinter } from "./printer.js";
 import { renderJob } from "./receipt-renderer.js";
 
 const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
@@ -15,7 +15,7 @@ const STATIONS = ["cashier", "coffee", "kitchen", "pizza"];
 
 const reachable = (ip) =>
   new Promise((resolve) => {
-    const s = net.createConnection({ host: ip, port: 9100, timeout: 3000 });
+    const s = net.createConnection({ ...parseAddr(ip), timeout: 3000 });
     s.once("connect", () => (s.destroy(), resolve("")));
     s.once("timeout", () => (s.destroy(), resolve("timeout")));
     s.once("error", (e) => resolve(e.code ?? e.message));

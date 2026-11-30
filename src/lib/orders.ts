@@ -1,4 +1,5 @@
-﻿import { db } from "@/lib/db";
+import { db } from "@/lib/db";
+import { verifyWebhook } from "@/lib/payments";
 import { dispatchPrintJobs } from "@/lib/print-dispatcher";
 import type { CreateOrderInput, OrderItemModifier, OrderStatus, PaymentStatus } from "@/types";
 
@@ -18,8 +19,10 @@ const startOfToday = () => {
  * Single source of truth for creating orders (customer site, QR and POS).
  * Recomputes every price server-side and enforces Quick 86.
  * - pos: paid on the spot, goes straight to "preparing" and prints (cash opens the drawer).
- * - qr / pickup: Card / Visa only, collected at the branch. Both appear in Incoming orders.
- *   qr prints right away; pickup prints only once staff accept it (fake-order guard).
+ * - qr (seated table): cash / card / cliq collected at the table. Goes straight to "received" (Incoming orders),
+ *   unpaid, and prints right away; staff mark it paid from the queue.
+ * - pickup: online card only. Created as pending_payment (hidden from POS, no print) until the payment
+ *   webhook calls settlePayment, which makes it "received"; it prints once staff accept it (fake-order guard).
  */
 export async function createOrder(input: CreateOrderInput) {
   const { branchId, source, paymentMethod } = input;
@@ -27,7 +30,7 @@ export async function createOrder(input: CreateOrderInput) {
   if (!["cash", "cliq", "card"].includes(paymentMethod)) throw new OrderError("Invalid payment method");
   if (!Array.isArray(input.items) || input.items.length === 0) throw new OrderError("Your cart is empty");
   if (input.items.length > 50) throw new OrderError("Too many items in one order");
-  if (source !== "pos" && paymentMethod !== "card") throw new OrderError("Online orders are paid by Card / Visa");
+  if (source === "pickup" && paymentMethod !== "card") throw new OrderError("Pickup orders are paid online by card"); // qr: cash / card / cliq at the table
 
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
@@ -94,7 +97,7 @@ export async function createOrder(input: CreateOrderInput) {
   });
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const status: OrderStatus = source === "pos" ? "preparing" : "received";
+  const status: OrderStatus = source === "pos" ? "preparing" : source === "qr" ? "received" : "pending_payment";
   const paymentStatus: PaymentStatus = source === "pos" ? "paid" : "unpaid";
 
   let shiftId = input.shiftId ?? null;
@@ -153,4 +156,25 @@ export async function verifyOrder(orderId: string, approve: boolean, reason?: st
   });
   await dispatchPrintJobs(orderId);
   return updated;
+}
+
+/** Payment webhook: verifies the signature, then idempotently marks a pending_payment order paid and releases it to staff. */
+export async function settlePayment(raw: string, headers: Headers) {
+  const r = verifyWebhook(raw, headers);
+  if (!r) throw new OrderError("Invalid signature", 401);
+  if (!r.success) return { ...r, applied: false };
+  if (r.amount !== undefined) {
+    const o = await db.order.findUnique({ where: { id: r.orderId }, select: { total: true } });
+    if (!o || o.total !== r.amount) throw new OrderError("Paid amount does not match the order total", 409);
+  }
+  // The status guard in the WHERE makes a duplicate webhook a no-op.
+  const done = await db.order.updateMany({
+    where: { id: r.orderId, status: "pending_payment" },
+    data: { status: "received", paymentStatus: "paid" },
+  });
+  if (done.count === 1) {
+    const order = await db.order.findUnique({ where: { id: r.orderId }, select: { source: true } });
+    if (order?.source === "qr") await dispatchPrintJobs(r.orderId);
+  }
+  return { ...r, applied: done.count === 1 };
 }

@@ -1,8 +1,14 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, CreditCard, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, Banknote, CreditCard, LoaderCircle, Smartphone } from "lucide-react";
+import type { PaymentMethod } from "@/types";
+
+const TABLE_METHODS: { id: PaymentMethod; label: string; hint: string; Icon: typeof CreditCard }[] = [
+  { id: "cash", label: "Cash", hint: "Pay the team at your table.", Icon: Banknote },
+  { id: "card", label: "Card / Visa", hint: "We bring the card machine to your table.", Icon: CreditCard },
+  { id: "cliq", label: "CliQ", hint: "Transfer by CliQ; the team confirms it at your table.", Icon: Smartphone },
+];
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { cartCount, useCart, useCartLines, useHydrated } from "@/store/cart";
@@ -14,7 +20,6 @@ const field =
   "h-12 w-full rounded-xl border border-line bg-card px-4 outline-none transition-colors placeholder:text-muted/70 focus-visible:border-ink focus-visible:ring-1 focus-visible:ring-ink aria-[invalid=true]:border-wine";
 
 export function Checkout({ branch, table, items }: { branch: BranchDTO; table: number | null; items: Record<string, ItemDTO> }) {
-  const router = useRouter();
   const hydrated = useHydrated();
   const stored = useCartLines(branch.slug);
   const setQty = useCart((s) => s.setQty);
@@ -22,6 +27,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
   const lines = hydrated ? stored : [];
 
   const dine = table !== null;
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [touched, setTouched] = useState(false);
@@ -59,7 +65,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
         body: JSON.stringify({
           branchId: branch.id,
           source: dine ? "qr" : "pickup",
-          paymentMethod: "card",
+          paymentMethod: dine ? method : "card",
           tableNumber: table,
           customerName: dine ? undefined : name.trim(),
           customerPhone: dine ? undefined : phone,
@@ -70,7 +76,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new Error(data.error || "Couldn't place your order");
       clear(branch.slug);
-      router.push(`/order/${data.id}`);
+      window.location.assign(data.redirectUrl ?? `/order/${data.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't place your order");
       setSubmitting(false);
@@ -177,15 +183,27 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
 
         <section aria-labelledby="pay-h">
           <h2 id="pay-h" className="mb-4 font-display text-2xl font-medium tracking-tight">Payment method</h2>
+          {dine ? (
+            <div role="radiogroup" aria-labelledby="pay-h" className="grid gap-3 sm:grid-cols-3">
+              {TABLE_METHODS.map(({ id, label, hint, Icon }) => (
+                <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)}
+                  className={`flex min-h-16 flex-col items-start gap-1 rounded-card border p-4 text-start transition-colors ${method === id ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                  <span className="flex items-center gap-2 font-semibold"><Icon className="size-5" /> {label}</span>
+                  <span className="text-sm text-muted">{hint}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
           <div className="flex min-h-16 items-center gap-4 rounded-card border border-ink p-4 ring-1 ring-ink">
             <CreditCard className="size-6 shrink-0" />
             <span>
-              <span className="block font-semibold">Card / Visa</span>
+              <span className="block font-semibold">Pay securely by card</span>
               <span className="block text-sm text-muted">
-                {dine ? "Pay by card at the counter." : "Pay by card when you collect. We start preparing once the branch accepts your order."}
+                Visa / Mastercard. You&apos;ll pay on a secure page, and your order goes to the team once the payment succeeds.
               </span>
             </span>
           </div>
+          )}
         </section>
 
         {error && (
@@ -203,7 +221,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
           >
             <span className="flex items-center gap-2">
               {submitting && <LoaderCircle className="size-5 animate-spin" />}
-              {submitting ? "Placing order..." : "Place order"}
+              {dine ? (submitting ? "Sending..." : "Send order to the kitchen") : submitting ? "Redirecting to payment..." : "Pay by card"}
             </span>
             <span className="tabular">{formatJOD(total)}</span>
           </button>
