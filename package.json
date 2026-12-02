@@ -7,12 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
     "menu:import": "tsx scripts/import-menu.ts",
     "postinstall": "prisma generate",
     "smoke": "node scripts/smoke.mjs",
-    "test": "tsx --test src/lib/receipt-ocr.test.ts src/lib/payments.test.ts"
+    "test": "tsx --test src/lib/receipt-ocr.test.ts src/lib/payments.test.ts src/components/customer/showcase.test.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

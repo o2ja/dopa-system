@@ -23,4 +23,5 @@ With the server running: `npm run smoke -- http://localhost:3000` (creates test 
 See [`print-bridge/README.md`](print-bridge/README.md). One per branch, `DRY_RUN=true` writes tickets to `print-bridge/debug-receipts/`.
 
 ## VPS
+Full guide: [`VPS_DEPLOY.md`](VPS_DEPLOY.md) (Docker, HTTPS, GitHub Actions auto-deploy, print bridges).
 `docker compose up -d --build` (needs `BRIDGE_SECRET`, `STAFF_PASSWORD`, `POSTGRES_PASSWORD` in `.env`; migrations run on start). First install: `docker compose exec web npx tsx prisma/seed.ts`, then `docker compose exec web npm run menu:import -- --replace`.

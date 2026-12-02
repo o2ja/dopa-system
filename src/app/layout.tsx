@@ -16,7 +16,8 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: { default: "Dopa — Cafe House & Restaurant", template: "%s · Dopa" },
-  description: "Specialty coffee and an all-day kitchen across two branches. Order from your table or pre-order for pickup.",
+  description: "Dopa, coffee corner & snacks in Amman: specialty coffee, a cold bar, an all-day kitchen and stone-baked pizza. Order from your table or pre-order for pickup.",
+  openGraph: { images: [{ url: "/images/showcase/hero-lineup.jpg", width: 2400, height: 1500, alt: "Three Dopa iced drinks on cream paper" }] },
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF", width: "device-width", initialScale: 1 };

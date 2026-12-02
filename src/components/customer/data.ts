@@ -27,7 +27,7 @@ const itemInclude = {
 
 const itemDTO = (
   m: {
-    id: string; name: string; description: string; basePrice: number; isPopular: boolean;
+    id: string; name: string; description: string; basePrice: number; isPopular: boolean; image: string | null;
     variants: ItemDTO["variants"];
     modifierGroups: ItemDTO["groups"];
   },
@@ -38,6 +38,7 @@ const itemDTO = (
   description: /^one\s*size$/i.test(m.description.trim()) ? "" : m.description, // import placeholder, not copy
   basePrice: m.basePrice,
   isPopular: m.isPopular,
+  image: m.image,
   available,
   variants: m.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, isDefault: v.isDefault })),
   groups: m.modifierGroups.map((g) => ({

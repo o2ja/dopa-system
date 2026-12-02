@@ -1,10 +1,12 @@
 "use client";
 
 import { Search } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { prefersReduced } from "./motion";
 import { AddButton, useOrdering } from "./ordering";
+import { photoFor } from "./showcase";
 import { fromPrice, type BranchDTO, type CategoryDTO } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
@@ -50,7 +52,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
   return (
     <div>
-      <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-paper/95 backdrop-blur-sm md:-mx-8">
+      <div className="sticky top-[4.25rem] z-30 -mx-4 border-y border-espresso/10 bg-cream/90 backdrop-blur-md md:-mx-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-2 md:flex-row md:items-center md:gap-6 md:px-6">
           <nav aria-label="Menu categories" className="scroll-thin flex min-w-0 flex-1 gap-1 overflow-x-auto">
             {categories.map((c) => (
@@ -60,7 +62,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                 data-tab={c.id}
                 aria-current={!query.trim() && active === c.id} // no active tab while searching
                 onClick={() => { setActive(c.id); lock.current = Date.now() + 900; setQuery(""); scrollTo(c.id, true); }}
-                className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink aria-[current=true]:text-ink aria-[current=true]:after:scale-x-100"
+                className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-espresso after:transition-transform after:duration-300 hover:text-espresso-2 focus-visible:outline-2 focus-visible:outline-espresso aria-[current=true]:text-espresso-2 aria-[current=true]:after:scale-x-100"
               >
                 {c.name}
               </button>
@@ -74,7 +76,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search the menu"
-              className="h-11 w-full rounded-full border border-line bg-card ps-10 pe-4 outline-none placeholder:text-muted focus:border-ink"
+              className="h-11 w-full rounded-full border border-espresso/15 bg-card ps-10 pe-4 outline-none placeholder:text-muted focus:border-espresso"
             />
           </label>
         </div>
@@ -89,16 +91,23 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
       {visible.length === 0 && <p role="status" className="py-20 text-center text-muted">Nothing matches &ldquo;{query}&rdquo;.</p>}
 
       {visible.map((c) => (
-        <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-36 pt-12">
-          <h2 id={`h-${c.id}`} className="mb-6 font-display text-3xl font-medium tracking-tight">{c.name}</h2>
+        <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-40 pt-12">
+          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight text-espresso-2">{c.name}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {c.items.map((item) => {
               const { price, from } = fromPrice(item);
               const sold = !item.available;
               const sizes = item.variants.filter((v) => isSize(v.name));
               const meal = sizes.some((v) => /^meal/i.test(v.name));
+              const photo = photoFor(item);
               return (
-                <li key={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-[border-color,transform] duration-300 motion-safe:hover:-translate-y-0.5 ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
+                <li key={item.id} className={`flex overflow-hidden rounded-card border border-espresso/10 bg-card transition-[border-color,transform,box-shadow] duration-300 motion-safe:hover:-translate-y-0.5 ${sold ? "opacity-60" : "hover:border-espresso/30 hover:shadow-lift"}`}>
+                  {photo && (
+                    <div className="relative w-28 shrink-0 overflow-hidden bg-cream-2 sm:w-32">
+                      <Image src={photo} alt="" fill sizes="192px" className="scale-[1.5] object-cover object-[50%_56%]" />
+                    </div>
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex-1 p-5 pb-3">
                     <h3 className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</h3>
                     {item.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
@@ -107,10 +116,11 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 pb-4">
-                    <span className="tabular font-semibold">
+                    <span className="tabular whitespace-nowrap font-semibold">
                       {sold ? <span className="text-wine">Sold out today</span> : <>{from && <span className="me-1.5 text-sm font-normal text-muted">from</span>}{formatJOD(price)}</>}
                     </span>
                     {!sold && branch.isOpen && <AddButton item={item} onChoose={choose} />}
+                  </div>
                   </div>
                 </li>
               );

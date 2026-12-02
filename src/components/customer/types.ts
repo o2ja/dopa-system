@@ -40,6 +40,7 @@ export interface ItemDTO {
   description: string;
   basePrice: number;
   isPopular: boolean;
+  image: string | null;
   available: boolean;
   variants: VariantDTO[];
   groups: GroupDTO[];

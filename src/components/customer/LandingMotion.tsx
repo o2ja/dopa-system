@@ -10,7 +10,7 @@ import { gsap, MOTION_OK, ScrollTrigger, SplitText, useGSAP } from "./motion";
  * Markup hooks: [data-hero-title], [data-hero] (hero parts, in order), [data-reveal] > [data-r] (staggered group).
  * Everything is added only under no-preference; with reduced motion the page is plain, fully visible and natively scrolled.
  */
-export function LandingMotion({ children }: { children: ReactNode }) {
+export function LandingMotion({ children, className = "" }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -58,7 +58,7 @@ export function LandingMotion({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div ref={root} className="flex flex-1 flex-col">
+    <div ref={root} className={`flex flex-1 flex-col ${className}`}>
       {children}
     </div>
   );

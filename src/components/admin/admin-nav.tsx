@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, QrCode, Store, UtensilsCrossed } from "lucide-react";
+import { BriefcaseBusiness, LayoutDashboard, QrCode, Store, UtensilsCrossed } from "lucide-react";
 
 const LINKS = [
   { href: "/admin", label: "Live sales", Icon: LayoutDashboard },
   { href: "/admin/menu", label: "Menu", Icon: UtensilsCrossed },
   { href: "/admin/branches", label: "Branches & printers", Icon: Store },
   { href: "/admin/qr", label: "QR codes", Icon: QrCode },
+  { href: "/admin/applications", label: "Job applications", Icon: BriefcaseBusiness },
 ];
 
 export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {

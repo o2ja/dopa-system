@@ -86,3 +86,47 @@ body {
     animation: none;
   }
 }
+
+/* Public brand site: logo espresso on warm cream paper (from the Dopa identity). POS/admin keep the white ground above. */
+@theme {
+  --color-cream: #f6efe4;
+  --color-cream-2: #ede3d3;
+  --color-espresso: #6c3f27;
+  --color-espresso-2: #4a2a19;
+  --color-charcoal: #1f1a17;
+}
+
+/* The identity's line-art doodles, as a faint paper texture. */
+.doodles,
+.doodles-light {
+  background-image: url("/images/brand/doodles.png");
+  background-size: 700px auto;
+  background-repeat: repeat;
+}
+.doodles-light {
+  background-image: url("/images/brand/doodles-light.png");
+}
+
+/* Horizontal gallery: hide the bar, keep it scrollable by touch, wheel and keys. */
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+@keyframes float-y {
+  50% { transform: translateY(-10px); }
+}
+.float-y {
+  animation: float-y 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin-slow, .float-y { animation: none; }
+}

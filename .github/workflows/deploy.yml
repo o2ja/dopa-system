@@ -1,0 +1,61 @@
+# CI on every push/PR; on main, deploy to the VPS over SSH (docker compose, migrations run on container start).
+# Repo secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY (private key), optional VPS_PORT (22) and VPS_APP_DIR (/opt/dopa_system).
+# Without VPS_HOST the deploy job is skipped, so forks and fresh clones stay green. See VPS_DEPLOY.md.
+name: CI & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://dopa:dopa@localhost:5432/dopa # build never connects; Prisma just needs a URL
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Skip when the VPS is not configured
+        id: cfg
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: echo "ready=$([ -n "$HOST" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Pull and rebuild on the VPS
+        if: steps.cfg.outputs.ready == 'true'
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            cd "${{ secrets.VPS_APP_DIR || '/opt/dopa_system' }}"
+            git fetch --prune origin main
+            git reset --hard origin/main
+            docker compose up -d --build
+            docker image prune -f
+            for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:${WEB_PORT:-3000}/ && exit 0; sleep 3; done
+            docker compose logs --tail 80 web; exit 1

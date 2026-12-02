@@ -273,3 +273,20 @@ model PrintJob {
 
   @@index([branchId, status])
 }
+
+// Careers form submissions from the public /careers page.
+model JobApplication {
+  id         String   @id @default(cuid())
+  role       String // barista | kitchen | supervisor
+  branchSlug String   @default("")
+  name       String
+  phone      String
+  email      String   @default("")
+  experience String   @default("") // free text, e.g. "2 years at ..."
+  schedule   String   @default("") // full-time | part-time | weekends
+  message    String   @default("")
+  status     String   @default("new") // new | contacted | archived
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
