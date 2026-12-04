@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
     "menu:import": "tsx scripts/import-menu.ts",
