@@ -27,7 +27,6 @@ export default function ShiftOpen({ branchId, branchName, defaultName, onOpen }:
     setError("");
     try {
       const { shift } = await api<{ shift: Shift }>("/api/shifts", { branchId, cashierName: name, openingFloat: toFils(float || 0) });
-      localStorage.setItem("pos-cashier", name.trim());
       onOpen(shift);
     } catch (err) {
       setError((err as Error).message);

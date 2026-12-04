@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, Plus, Search, Star, Trash2, Upload, X } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { api } from "./api";
 import { type CategoryData, type GroupData, type ItemData, jod, parseJod } from "./menu-types";
@@ -73,8 +73,8 @@ export function MenuItems({ categories, items, groups }: { categories: CategoryD
     };
   };
 
-  async function quickToggle(i: ItemData) {
-    await api("PATCH", `/api/admin/items/${i.id}`, { isActive: !i.isActive });
+  async function quickToggle(i: ItemData, patch: Partial<Pick<ItemData, "isActive" | "isPopular">>) {
+    await api("PATCH", `/api/admin/items/${i.id}`, patch);
     router.refresh();
   }
 
@@ -127,7 +127,17 @@ export function MenuItems({ categories, items, groups }: { categories: CategoryD
                     </span>
                     <span className="tabular text-end text-sm">{lo === hi ? formatJOD(lo) : `${formatJOD(lo)}–${(hi / 1000).toFixed(3)}`}</span>
                   </button>
-                  <Toggle checked={i.isActive} onChange={() => quickToggle(i)} label="Active" bare />
+                  <button
+                    type="button"
+                    aria-pressed={i.isPopular}
+                    aria-label={`${i.isPopular ? "Remove from" : "Add to"} Popular: ${i.name}`}
+                    title={i.isPopular ? "Popular (shown first on the POS)" : "Mark as popular"}
+                    onClick={() => quickToggle(i, { isPopular: !i.isPopular })}
+                    className={iconBtn}
+                  >
+                    <Star className={`size-[1.125rem] ${i.isPopular ? "fill-gold text-gold" : ""}`} strokeWidth={1.75} aria-hidden />
+                  </button>
+                  <Toggle checked={i.isActive} onChange={() => quickToggle(i, { isActive: !i.isActive })} label="Active" bare />
                 </li>
               );
             })}

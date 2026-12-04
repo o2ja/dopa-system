@@ -19,6 +19,16 @@ const CATEGORY_AR: Record<string, string> = {
   Pasta: "باستا", Appetizers: "مقبلات",
 };
 
+// Best-sellers shown on the POS "Popular" tab, as "Category|Item". Applied when an item is first created only,
+// so a re-import never overrides what an owner toggled in Admin > Menu. Live DB was set to the same list on 2026-12-04.
+export const POPULAR = new Set([
+  "Iced Drinks|Iced Spanish Latte", "Iced Drinks|Iced Latte", "Iced Drinks|Iced Pistachio Latte", "Hot Drinks|Spanish Latte",
+  "Daily Drinks|Turkish Coffee", "Daily Drinks|Karak Tea", "Mojito|Dopa",
+  "Pizza|Margherita Pizza", "Pizza|Pepperoni Pizza", "Pizza|Dopa Pizza",
+  "Manakeesh|Za’atar with Cheese", "Manakeesh|Chicken and Kashkawan",
+  "Sandwiches|Zinger Sandwich", "Beef Burger|Dopa Smash Burger", "Appetizers|Cheese Fries",
+]);
+
 type Item = { category: string; name: string; nameAr: string; station: string; description: string; variants: { name: string; price: number }[]; price: number };
 
 async function parse() {
@@ -57,6 +67,8 @@ async function parse() {
 
 async function main() {
   const items = await parse();
+  const missing = [...POPULAR].filter((k) => !items.some((i) => `${i.category}|${i.name}` === k));
+  assert.equal(missing.length, 0, `POPULAR names not in the sheet: ${missing.join(", ")}`);
   const categories = [...new Set(items.map((i) => i.category))];
   console.log(`${file}: ${categories.length} categories, ${items.length} items, ${items.reduce((n, i) => n + i.variants.length, 0)} sizes`);
   if (args.includes("--dry-run")) return;
@@ -74,7 +86,7 @@ async function main() {
             const data = { nameAr: i.nameAr, description: i.description, station: i.station, basePrice: i.price, sortOrder: order, isActive: true };
             const { id } = await tx.menuItem.upsert({
               where: { categoryId_name: { categoryId: category.id, name: i.name } },
-              create: { ...data, categoryId: category.id, name: i.name },
+              create: { ...data, categoryId: category.id, name: i.name, isPopular: POPULAR.has(`${name}|${i.name}`) },
               update: data,
             });
             kept.push(id);

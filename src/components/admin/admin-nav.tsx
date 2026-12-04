@@ -12,7 +12,7 @@ const LINKS = [
   { href: "/admin/branches", label: "Branches & settings", Icon: Store, ownerOnly: true },
   { href: "/admin/qr", label: "QR codes", Icon: QrCode },
   { href: "/admin/applications", label: "Job applications", Icon: BriefcaseBusiness },
-  { href: "/admin/users", label: "Users", Icon: Users, ownerOnly: true },
+  { href: "/admin/users", label: "Users", Icon: Users },
   { href: "/admin/audit", label: "Audit log", Icon: ScrollText, ownerOnly: true },
 ];
 

@@ -29,7 +29,7 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
   );
 }
 
-export async function Dashboard({ range, branch }: { range: Range; branch?: string }) {
+export async function Dashboard({ range, branch, till }: { range: Range; branch?: string; till?: React.ReactNode }) {
   const [d, allBranches] = await Promise.all([getAnalytics(range, branch), db.branch.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true } })]);
   const maxDay = Math.max(1, ...d.days.map((x) => Object.values(x.perBranch).reduce((a, b) => Math.max(a, b), 0)));
   const payTotal = d.payments.cash + d.payments.cliq + d.payments.card;
@@ -69,6 +69,7 @@ export async function Dashboard({ range, branch }: { range: Range; branch?: stri
           </div>
         }
       />
+      {till}
 
       <div className="mb-8 flex flex-wrap gap-x-8 gap-y-2 text-sm">
         {d.pendingCliq > 0 && (

@@ -46,6 +46,33 @@ export async function requireBranch(branchId: unknown) {
   return branch;
 }
 
+/** The branch's open shift as the POS sees it, or null. Shared by the POS page (server render), /api/shifts and the queue poll. */
+export async function openShift(branchId: string) {
+  const s = await db.shift.findFirst({ where: { branchId, status: "open" }, orderBy: { openedAt: "desc" } });
+  return s && { id: s.id, cashierName: s.cashierName, openingFloat: s.openingFloat, openedAt: s.openedAt.toISOString(), cashierSince: (s.cashierSince ?? s.openedAt).toISOString() };
+}
+
+/** Full POS catalog + this branch's sold-out ids. */
+export async function posMenu(branchId: string) {
+  const [categories, off] = await Promise.all([
+    db.category.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: {
+        items: {
+          where: { isActive: true },
+          orderBy: { sortOrder: "asc" },
+          include: {
+            variants: { orderBy: { sortOrder: "asc" } },
+            modifierGroups: { orderBy: { sortOrder: "asc" }, include: { modifiers: true } },
+          },
+        },
+      },
+    }),
+    db.branchItemAvailability.findMany({ where: { branchId, isAvailable: false }, select: { itemId: true } }),
+  ]);
+  return { categories: categories.filter((c) => c.items.length), unavailable: off.map((o) => o.itemId) };
+}
+
 export const startOfToday = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

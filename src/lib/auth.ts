@@ -39,6 +39,11 @@ export async function createSession(userId: string, remember: boolean, userAgent
 
 export const revokeSession = (token: string) => db.session.deleteMany({ where: { id: sha(token) } });
 export const revokeUserSessions = (userId: string) => db.session.deleteMany({ where: { userId } });
+/** Every device of this user except the one holding `token` (after changing your own password). */
+export const revokeOtherSessions = (userId: string, token: string) => db.session.deleteMany({ where: { userId, id: { not: sha(token) } } });
+
+/** Account hierarchy: owners manage everyone; managers manage cashiers only; cashiers manage nobody. Checked server-side on every user write. */
+export const canManage = (actor: Role, target: Role) => actor === "OWNER" || (actor === "MANAGER" && target === "CASHIER");
 
 /**
  * Resolves a cookie token to its user. `renewed` is set when a remembered session was slid forward
@@ -76,8 +81,9 @@ export function cookieOptions(req: Request, remember: boolean) {
   };
 }
 
-// Owner-only areas: accounts, audit trail, branch/printer/payment settings, menu & pricing.
-const OWNER_ONLY = ["/admin/users", "/admin/audit", "/admin/branches", "/admin/menu", "/api/admin/users", "/api/admin/branches", "/api/admin/categories", "/api/admin/items", "/api/admin/modifier-groups", "/api/admin/menu"];
+// Owner-only areas: audit trail, branch/printer/payment settings, menu & pricing.
+// Users is open to managers too: the user API itself limits them to cashier accounts (canManage).
+const OWNER_ONLY = ["/admin/audit", "/admin/branches", "/admin/menu", "/api/admin/branches", "/api/admin/categories", "/api/admin/items", "/api/admin/modifier-groups", "/api/admin/menu"];
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 
 /** null = allowed; otherwise where a page request should be sent instead. */

@@ -58,7 +58,7 @@ export function CategoryIndex({ cards }: { cards: CategoryCard[] }) {
                 <>
                   <div className="doodles-light absolute inset-0 opacity-[0.16]" />
                   <div className="absolute inset-0 bg-gradient-to-t from-espresso-2 via-espresso/40 to-transparent" />
-                  <Image src="/images/brand/logo-mark-light.png" alt="" width={400} height={412} className="absolute top-1/2 left-1/2 w-28 -translate-x-1/2 -translate-y-1/2 opacity-90" />
+                  <Image src="/images/brand/logo-mark-light.png" alt="" width={112} height={115} className="absolute top-1/2 left-1/2 w-28 -translate-x-1/2 -translate-y-1/2 opacity-90" />
                 </>
               )}
             </div>

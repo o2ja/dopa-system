@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, Loader2, LogOut, Printer, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, LogOut, Maximize, Minimize, Printer, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/types";
 import { api, hhmm } from "./api";
@@ -37,12 +37,23 @@ function Clock() {
   return <span className="tabular hidden text-sm text-muted sm:block">{now ? hhmm(now) : ""}</span>;
 }
 
-/** `locked`: cashier account, pinned to its branch (no switcher). */
-export default function PosApp({ branch, userName, locked }: { branch: PosBranch; userName: string; locked: boolean }) {
-  const [shift, setShift] = useState<Shift | null | undefined>(undefined);
-  const [categories, setCategories] = useState<PosCategory[]>();
-  const [menuError, setMenuError] = useState("");
-  const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
+/** `locked`: cashier account, pinned to its branch (no switcher). Shift and menu arrive server-rendered: no fetch waterfall on boot. */
+export default function PosApp({
+  branch,
+  userName,
+  locked,
+  initialShift,
+  initialMenu,
+}: {
+  branch: PosBranch;
+  userName: string;
+  locked: boolean;
+  initialShift: Shift | null;
+  initialMenu: { categories: PosCategory[]; unavailable: string[] };
+}) {
+  const [shift, setShift] = useState<Shift | null>(initialShift);
+  const categories = initialMenu.categories;
+  const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set(initialMenu.unavailable));
   const [orders, setOrders] = useState<QueueOrder[]>([]);
   const [rush, setRush] = useState(0);
   const [online, setOnline] = useState(true);
@@ -76,20 +87,12 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), err ? 5000 : 3200);
   }, []);
 
-  // ---- boot: remember branch, load shift + menu
-  useEffect(() => {
-    localStorage.setItem("pos-branch", branch.slug);
-    api<{ shift: Shift | null }>(`/api/shifts?branchId=${branch.id}`).then((r) => setShift(r.shift), (e) => (toast(e.message, true), setShift(null)));
-    api<{ categories: PosCategory[]; unavailable: string[] }>(`/api/pos/menu?branchId=${branch.id}`).then(
-      (r) => (setCategories(r.categories), setUnavailable(new Set(r.unavailable))),
-      (e) => setMenuError(e.message),
-    );
-  }, [branch, toast]);
+  useEffect(() => localStorage.setItem("pos-branch", branch.slug), [branch.slug]);
 
   // ---- live queue (3s polling) + new-order chime
   const pollQueue = useCallback(async () => {
     try {
-      const r = await api<{ orders: QueueOrder[]; rush: number; unavailable: string[] }>(`/api/pos/queue?branchId=${branch.id}`);
+      const r = await api<{ orders: QueueOrder[]; rush: number; unavailable: string[]; shift: Shift | null }>(`/api/pos/queue?branchId=${branch.id}`);
       const fresh = known.current ? r.orders.filter((o) => o.source !== "pos" && !known.current!.has(o.id)) : [];
       if (fresh.length) {
         if (soundRef.current) chime(fresh.some((o) => o.status === "pending_verification") ? "payment" : "order");
@@ -99,6 +102,7 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
       setOrders(r.orders);
       setRush(r.rush);
       setUnavailable(new Set(r.unavailable));
+      setShift(r.shift); // admin opened, handed over or closed the shift from /admin
       setOnline(true);
     } catch {
       setOnline(false);
@@ -293,9 +297,10 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
             </h1>
             <Clock />
             {shift && (
-              <span className="hidden items-center gap-2 text-sm text-ink-2 md:flex">
-                <span className="size-2 rounded-full bg-sage" aria-hidden /> Shift open since <span className="tabular">{hhmm(shift.openedAt)}</span>
-                <span className="hidden text-muted lg:inline">· {shift.cashierName}</span>
+              <span className="hidden min-w-0 items-center gap-2 text-sm text-ink-2 md:flex" title={`Shift open since ${hhmm(shift.openedAt)}`}>
+                <span className="size-2 shrink-0 rounded-full bg-sage" aria-hidden />
+                <span className="truncate">On till: <b className="font-semibold text-ink">{shift.cashierName}</b></span>
+                <span className="tabular shrink-0 text-muted">since {hhmm(shift.cashierSince)}</span>
               </span>
             )}
             {shift === null && (
@@ -314,6 +319,7 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
           </div>
         </div>
 
+        <FullscreenBtn />
         <HeaderBtn label={soundOn ? "Sound alerts on" : "Enable sound alerts"} onClick={toggleSound} tone={soundOn ? "text-sage hover:bg-paper-2" : "border border-line text-ink hover:bg-paper-2"} showLabel={!soundOn}>
           {soundOn ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
         </HeaderBtn>
@@ -376,16 +382,8 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
         </section>
       )}
 
-      {shift === undefined || !categories ? (
-        <div className="grid flex-1 place-items-center text-muted">
-          {menuError ? (
-            <p className="flex items-center gap-2 text-wine"><AlertCircle className="size-5" /> {menuError}</p>
-          ) : (
-            <Loader2 className="size-8 animate-spin" />
-          )}
-        </div>
-      ) : shift === null ? (
-        <ShiftOpen branchId={branch.id} branchName={branch.name} defaultName={localStorage.getItem("pos-cashier") || userName} onOpen={setShift} />
+      {shift === null ? (
+        <ShiftOpen branchId={branch.id} branchName={branch.name} defaultName={userName} onOpen={setShift} />
       ) : (
         <>
           <div className="flex min-h-0 flex-1">
@@ -444,7 +442,7 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
           }}
         />
       )}
-      {overlay?.k === "quick86" && <Quick86 categories={categories ?? []} unavailable={unavailable} onToggle={toggle86} onClose={() => setOverlay(null)} />}
+      {overlay?.k === "quick86" && <Quick86 categories={categories} unavailable={unavailable} onToggle={toggle86} onClose={() => setOverlay(null)} />}
       {overlay?.k === "shift" && shift && (
         <ShiftModal
           shiftId={shift.id}
@@ -463,6 +461,34 @@ export default function PosApp({ branch, userName, locked }: { branch: PosBranch
         ))}
       </div>
     </div>
+  );
+}
+
+/** Fullscreen toggle. Stays in sync with Esc and with F11 (browser fullscreen has no element, so display-mode is checked too). */
+const FS_MQ = "(display-mode: fullscreen)";
+function onFullscreenChange(cb: () => void) {
+  const mq = matchMedia(FS_MQ);
+  document.addEventListener("fullscreenchange", cb);
+  mq.addEventListener("change", cb);
+  window.addEventListener("resize", cb);
+  return () => (document.removeEventListener("fullscreenchange", cb), mq.removeEventListener("change", cb), window.removeEventListener("resize", cb));
+}
+const isFullscreen = () => !!document.fullscreenElement || matchMedia(FS_MQ).matches;
+const noop = () => () => {};
+
+function FullscreenBtn() {
+  const full = useSyncExternalStore(onFullscreenChange, isFullscreen, () => false);
+  const supported = useSyncExternalStore(noop, () => document.fullscreenEnabled ?? false, () => false); // iPhone Safari: no Fullscreen API
+  if (!supported) return null;
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else if (!full) void document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    // F11 fullscreen belongs to the browser: only F11 itself can leave it
+  };
+  return (
+    <HeaderBtn label={full ? "Exit fullscreen" : "Fullscreen"} onClick={toggle}>
+      {full ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+    </HeaderBtn>
   );
 }
 

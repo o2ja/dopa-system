@@ -56,6 +56,7 @@ export interface Shift {
   cashierName: string;
   openingFloat: number;
   openedAt: string;
+  cashierSince: string;
 }
 
 export const lineUnit = (l: CartLine) => (l.variant?.price ?? l.item.basePrice) + l.modifiers.reduce((s, m) => s + m.price, 0);

@@ -66,6 +66,7 @@ model User {
 
   branch   Branch?   @relation(fields: [branchId], references: [id])
   sessions Session[]
+  shifts   Shift[]
 }
 
 // One row per signed-in device. id = SHA-256 of the cookie token, so a DB leak can't be replayed.
@@ -166,7 +167,9 @@ model BranchItemAvailability {
 model Shift {
   id           String    @id @default(cuid())
   branchId     String
-  cashierName  String // who opened it (kept for old rows)
+  cashierName  String // who is on the till now (display name; kept for old rows)
+  cashierId    String? // that person's account, when known (set by POS open or an admin handover)
+  cashierSince DateTime? // when they took over the till (= openedAt unless handed over)
   closedBy     String?
   status       String    @default("open") // open | closed
   openingFloat Int // opening cash float, fils
@@ -183,6 +186,7 @@ model Shift {
   notes        String?
 
   branch    Branch      @relation(fields: [branchId], references: [id])
+  cashier   User?       @relation(fields: [cashierId], references: [id], onDelete: SetNull)
   orders    Order[]
   pettyCash PettyCash[]
 

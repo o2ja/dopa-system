@@ -1,13 +1,31 @@
-import { currentUser, ROLES, type Role } from "@/lib/auth";
+import { canManage, currentUser, ROLES, type Role } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Invalid, oneOf, str, type Body } from "../_util";
 
 export const USERNAME = /^[a-z0-9._-]{3,40}$/;
 
-export function password(b: Body) {
-  const p = str(b, "password", "Password", { max: 200 })!;
+export function username(b: Body) {
+  const u = str(b, "username", "Username", { max: 40 })!.toLowerCase();
+  if (!USERNAME.test(u)) throw new Invalid("Username: 3-40 characters, letters, digits, dot, dash or underscore");
+  return u;
+}
+
+export function password(b: Body, key = "password") {
+  const p = str(b, key, "Password", { max: 200 })!;
   if (p.length < 8) throw new Invalid("Password must be at least 8 characters");
   return p;
+}
+
+/** Signed-in actor, or 401. The proxy already keeps cashiers out of /api/admin; this is the second lock. */
+export async function actor() {
+  const me = await currentUser();
+  if (!me) throw new Invalid("Unauthorized", 401);
+  if (me.role === "CASHIER") throw new Invalid("Forbidden", 403);
+  return me;
+}
+
+export function assertCanManage(me: { role: Role }, target: Role) {
+  if (!canManage(me.role, target)) throw new Invalid(me.role === "MANAGER" ? "Managers can only manage cashier accounts" : "Forbidden", 403);
 }
 
 /** Role + branch pair: cashiers must have a branch, owners/managers see all branches. */

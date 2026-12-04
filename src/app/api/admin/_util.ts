@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { IPV4 } from "@/components/admin/validate";
+import { menuChanged } from "@/components/customer/data";
+
+const MENU_WRITES = /^\/api\/admin\/(items|categories|modifier-groups|menu|branches)(\/|$)/;
 
 export class Invalid extends Error {
   constructor(
@@ -21,11 +24,14 @@ export async function readBody(req: Request): Promise<Body> {
   return b as Body;
 }
 
-/** Wraps a handler: validation errors -> 400, missing record -> 404, anything else -> 500. */
+/** Wraps a handler: a successful menu/branch write refreshes the public menu cache; validation errors -> 400, missing record -> 404, anything else -> 500. */
 export function guard<A extends unknown[]>(fn: (...a: A) => Promise<Response>) {
   return async (...a: A): Promise<Response> => {
     try {
-      return await fn(...a);
+      const res = await fn(...a);
+      const req = a[0];
+      if (res.ok && req instanceof Request && req.method !== "GET" && MENU_WRITES.test(new URL(req.url).pathname)) menuChanged();
+      return res;
     } catch (e) {
       unstable_rethrow(e); // let Next's internal prerender/navigation signals through
       if (e instanceof Invalid) return fail(e.message, e.status);
