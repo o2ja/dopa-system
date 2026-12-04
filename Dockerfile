@@ -21,6 +21,9 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/scripts ./scripts
+# prisma/seed.ts imports ../src/lib/auth (which uses the "@/" tsconfig alias)
+COPY --from=build /app/src ./src
+COPY --from=build /app/tsconfig.json ./
 COPY --from=build /app/dopa_menu_pos.xlsx ./
 RUN mkdir -p public/uploads
 EXPOSE 3000
