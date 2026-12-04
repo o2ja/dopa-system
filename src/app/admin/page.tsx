@@ -5,8 +5,8 @@ import { Dashboard } from "@/components/admin/dashboard";
 export const metadata: Metadata = { title: "Live sales" };
 
 async function Live({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
-  const { range } = await searchParams;
-  return <Dashboard range={range === "7d" ? "7d" : "today"} />;
+  const { range, branch } = await searchParams;
+  return <Dashboard range={range === "7d" ? "7d" : "today"} branch={typeof branch === "string" ? branch : undefined} />;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getBranches, getMenu } from "@/components/customer/data";
@@ -22,7 +23,9 @@ async function MenuContent({ searchParams }: Pick<PageProps<"/menu">, "searchPar
   const sp = await searchParams;
   const cat = Array.isArray(sp.category) ? sp.category[0] : sp.category;
   const branches = await getBranches();
-  const menu = branches[0] ? await getMenu(branches[0].slug) : null;
+  const wanted = Array.isArray(sp.branch) ? sp.branch[0] : sp.branch;
+  const current = branches.find((b) => b.slug === wanted) ?? branches[0];
+  const menu = current ? await getMenu(current.slug) : null;
   const count = menu?.categories.reduce((n, c) => n + c.items.length, 0) ?? 0;
 
   return (
@@ -35,8 +38,24 @@ async function MenuContent({ searchParams }: Pick<PageProps<"/menu">, "searchPar
             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-gold">The menu</p>
             <h1 className="font-display text-5xl font-medium leading-[1.02] tracking-[-0.03em] text-espresso-2 md:text-7xl">Everything we make</h1>
             <p className="mt-5 max-w-lg text-ink-2">
-              {count} items across {menu?.categories.length ?? 0} sections, prices in JOD. Showing the {menu?.branch.name ?? "cafe"} menu: add items, then check out from your cart.
+              {count} items across {menu?.categories.length ?? 0} sections, prices in JOD. Pick your branch, add items, then check out from your cart.
             </p>
+            {branches.length > 1 && (
+              <nav aria-label="Branch" className="mt-6 flex flex-wrap gap-2">
+                {branches.map((b) => (
+                  <Link
+                    key={b.slug}
+                    href={`/menu?branch=${b.slug}`}
+                    replace
+                    scroll={false}
+                    aria-current={b.slug === current?.slug ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors ${b.slug === current?.slug ? "border-espresso-2 bg-espresso-2 text-cream" : "border-line text-ink-2 hover:border-espresso-2"}`}
+                  >
+                    {b.name.replace(/^University of Jordan — /, "")}
+                  </Link>
+                ))}
+              </nav>
+            )}
           </div>
           <Image src="/images/brand/logo-mark-dark.png" alt="" width={400} height={412} className="hidden w-28 opacity-90 md:block" priority />
         </div>

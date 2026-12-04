@@ -33,6 +33,7 @@ model Branch {
   orders       Order[]
   printJobs    PrintJob[]
   staff        Staff[]
+  users        User[]
   pettyCash    PettyCash[]
   auditLogs    AuditLog[]
 }
@@ -49,6 +50,37 @@ model Staff {
   createdAt DateTime @default(now())
 
   branch Branch? @relation(fields: [branchId], references: [id])
+}
+
+// Login accounts. OWNER: everything. MANAGER: operations, no users/settings/menu pricing. CASHIER: /pos for one branch.
+// passwordHash = scrypt (src/lib/auth.ts).
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  name         String
+  role         String // OWNER | MANAGER | CASHIER
+  branchId     String? // required for CASHIER
+  passwordHash String
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  branch   Branch?   @relation(fields: [branchId], references: [id])
+  sessions Session[]
+}
+
+// One row per signed-in device. id = SHA-256 of the cookie token, so a DB leak can't be replayed.
+model Session {
+  id         String   @id
+  userId     String
+  remember   Boolean  @default(false)
+  userAgent  String   @default("")
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Category {

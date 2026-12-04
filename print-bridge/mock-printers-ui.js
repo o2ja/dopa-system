@@ -23,11 +23,20 @@ export function parseEscPos(buf) {
       const rowBytes = buf[i + 4] | (buf[i + 5] << 8), rows = buf[i + 6] | (buf[i + 7] << 8);
       bands.push({ rowBytes, rows, data: buf.subarray(i + 8, i + 8 + rowBytes * rows) });
       i += 8 + rowBytes * rows;
-    } else if (b === 0x1b && n === 0x70) (drawer = true), (i += 5);
+    } else if (b === 0x1b && n === 0x70) {
+      drawer = true;
+      i += 5;
+    }
     else if (b === 0x1b && n === 0x40) i += 2;
     else if (b === 0x1b && n === 0x64) i += 3;
-    else if (b === 0x1d && n === 0x56) (cut = true), (i += n && buf[i + 2] >= 65 ? 4 : 3);
-    else if (b === 0x0a || (b >= 0x20 && b < 0x7f)) (text += String.fromCharCode(b)), i++;
+    else if (b === 0x1d && n === 0x56) {
+      cut = true;
+      i += n && buf[i + 2] >= 65 ? 4 : 3;
+    }
+    else if (b === 0x0a || (b >= 0x20 && b < 0x7f)) {
+      text += String.fromCharCode(b);
+      i++;
+    }
     else i++;
   }
   const width = Math.max(0, ...bands.map((x) => x.rowBytes * 8));
@@ -67,7 +76,7 @@ const jobs = Object.fromEntries(STATIONS.map((s) => [s, []]));
 const pngs = new Map();
 const clients = new Set();
 let seq = 0;
-const view = () => Object.fromEntries(STATIONS.map((s) => [s, jobs[s].map(({ png, ...j }) => j)]));
+const view = () => Object.fromEntries(STATIONS.map((s) => [s, jobs[s].map((j) => ({ ...j, png: undefined }))]));
 const push = () => clients.forEach((res) => res.write(`data: ${JSON.stringify(view())}\n\n`));
 
 STATIONS.forEach((station, k) => {

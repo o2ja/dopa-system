@@ -1,6 +1,6 @@
 import { createOrder, OrderError } from "@/lib/orders";
 import { createPaymentSession } from "@/lib/payments";
-import type { CartLineInput, CreateOrderInput } from "@/types";
+import { ONLINE_CARD_ENABLED, type CartLineInput, type CreateOrderInput } from "@/types";
 
 const PHONE = /^07[789]\d{7}$/;
 const bad = (error: string, status = 400) => Response.json({ error }, { status });
@@ -33,9 +33,9 @@ export async function POST(req: Request) {
   if (!items) return bad("Invalid cart data");
   if (typeof body.branchId !== "string") return bad("Branch is required");
   if (body.source !== "qr" && body.source !== "pickup") return bad("Invalid order source");
-  // Seated table: pay staff at the table (cash / card / CliQ). Pickup: online card gateway only.
-  const methods = body.source === "qr" ? ["cash", "card", "cliq"] : ["card"];
-  if (!methods.includes(body.paymentMethod)) return bad(body.source === "qr" ? "Choose Cash, Card / Visa or CliQ" : "Pickup orders are paid online by card");
+  // Table: pay staff at the table. Pickup: at the counter, or the online card gateway once ONLINE_CARD_ENABLED.
+  const online = body.source === "pickup" && ONLINE_CARD_ENABLED;
+  if (!(online ? ["card"] : ["cash", "card", "cliq"]).includes(body.paymentMethod)) return bad(online ? "Pickup orders are paid online by card" : "Choose Cash, Card or CliQ");
 
   const input: CreateOrderInput = {
     branchId: body.branchId,
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   try {
     const order = await createOrder(input);
     // If the provider is down the order stays pending_payment; the tracker offers "Pay now" to retry.
-    if (order.source === "qr") return Response.json({ id: order.id, redirectUrl: `/order/${order.id}` }, { status: 201 });
+    if (!online) return Response.json({ id: order.id, redirectUrl: `/order/${order.id}` }, { status: 201 });
     const pay = await createPaymentSession(order).catch((e) => (console.error(e), null));
     return Response.json({ id: order.id, redirectUrl: pay?.redirectUrl ?? `/order/${order.id}` }, { status: 201 });
   } catch (e) {

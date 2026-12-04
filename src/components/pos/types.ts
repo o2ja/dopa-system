@@ -15,12 +15,13 @@ export interface ModifierGroup { id: string; name: string; minSelect: number; ma
 export interface PosItem {
   id: string;
   name: string;
+  nameAr: string;
   basePrice: number;
   isPopular: boolean;
   variants: Variant[];
   modifierGroups: ModifierGroup[];
 }
-export interface PosCategory { id: string; name: string; items: PosItem[] }
+export interface PosCategory { id: string; name: string; nameAr: string; items: PosItem[] }
 
 export interface CartLine {
   key: string;

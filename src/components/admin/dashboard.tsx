@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Printer } from "lucide-react";
+import { db } from "@/lib/db";
 import { formatJOD } from "@/lib/money";
+import { BranchFilter } from "./branch-filter";
 import { ammanClock, getAnalytics, type Range } from "./analytics";
 import { LiveRefresh } from "./live-refresh";
 import { CountUp } from "../pos/motion";
@@ -11,7 +13,7 @@ const BRANCH_BG = ["bg-ink", "bg-gold"];
 const PAY = [
   { key: "cash", label: "Cash", bg: "bg-sage" },
   { key: "cliq", label: "CliQ", bg: "bg-sky" },
-  { key: "card", label: "Card / Visa", bg: "bg-gold" },
+  { key: "card", label: "Card", bg: "bg-gold" },
 ] as const;
 const SOURCE_LABEL = { pos: "Point of sale", qr: "Table QR", pickup: "Pickup" };
 
@@ -27,8 +29,8 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
   );
 }
 
-export async function Dashboard({ range }: { range: Range }) {
-  const d = await getAnalytics(range);
+export async function Dashboard({ range, branch }: { range: Range; branch?: string }) {
+  const [d, allBranches] = await Promise.all([getAnalytics(range, branch), db.branch.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true } })]);
   const maxDay = Math.max(1, ...d.days.map((x) => Object.values(x.perBranch).reduce((a, b) => Math.max(a, b), 0)));
   const payTotal = d.payments.cash + d.payments.cliq + d.payments.card;
   const srcMax = Math.max(1, ...Object.values(d.sources));
@@ -45,6 +47,7 @@ export async function Dashboard({ range }: { range: Range }) {
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <LiveRefresh at={ammanClock()} />
+            <BranchFilter base="/admin" branches={allBranches} current={branch} params={range === "7d" ? { range } : {}} />
             <div className="flex rounded-lg border border-line bg-card p-0.5 text-sm" role="group" aria-label="Range">
               {(
                 [
@@ -54,7 +57,7 @@ export async function Dashboard({ range }: { range: Range }) {
               ).map(([r, label]) => (
                 <Link
                   key={r}
-                  href={r === "today" ? "/admin" : "/admin?range=7d"}
+                  href={`/admin?${new URLSearchParams({ ...(r === "7d" && { range: r }), ...(branch && { branch }) })}`}
                   replace
                   aria-current={range === r ? "true" : undefined}
                   className={`flex min-h-10 items-center rounded-md px-4 transition-colors ${range === r ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}

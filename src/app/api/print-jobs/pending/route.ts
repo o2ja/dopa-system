@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { bridgeAuthorized, unauthorized } from "../_auth";
+import { bridgeAuthorized, bridgeBranch, noBranch, unauthorized } from "../_auth";
 
 export async function GET(req: Request) {
   if (!bridgeAuthorized(req)) return unauthorized();
-  const key = new URL(req.url).searchParams.get("branchId");
-  if (!key) return NextResponse.json({ error: "branchId required" }, { status: 400 });
-
-  const branch = await db.branch.findFirst({
-    where: { OR: [{ id: key }, { slug: key }] },
-    select: { id: true, slug: true, coffeePrinterIp: true, kitchenPrinterIp: true, pizzaPrinterIp: true, cashierPrinterIp: true },
-  });
-  if (!branch) return NextResponse.json({ error: "branch not found" }, { status: 404 });
+  const branch = await bridgeBranch(req);
+  if (!branch) return noBranch();
 
   const rows = await db.printJob.findMany({
     // "local" = the till is printing it itself; if it never reported back, take it over after a minute

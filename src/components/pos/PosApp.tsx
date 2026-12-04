@@ -37,7 +37,8 @@ function Clock() {
   return <span className="tabular hidden text-sm text-muted sm:block">{now ? hhmm(now) : ""}</span>;
 }
 
-export default function PosApp({ branch }: { branch: PosBranch }) {
+/** `locked`: cashier account, pinned to its branch (no switcher). */
+export default function PosApp({ branch, userName, locked }: { branch: PosBranch; userName: string; locked: boolean }) {
   const [shift, setShift] = useState<Shift | null | undefined>(undefined);
   const [categories, setCategories] = useState<PosCategory[]>();
   const [menuError, setMenuError] = useState("");
@@ -278,11 +279,17 @@ export default function PosApp({ branch }: { branch: PosBranch }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 sm:gap-4">
             <h1 className="min-w-0">
-              <Link href="/pos?change=1" title="Switch branch" className="flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold hover:bg-paper-2">
-                <span className="truncate">{branch.name}</span>
-                <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
-                <span className="sr-only">· switch branch</span>
-              </Link>
+              {locked ? (
+                <span title={`${branch.name} · ${userName}`} className="flex min-h-11 items-center px-2 font-semibold">
+                  <span className="truncate">{branch.name}</span>
+                </span>
+              ) : (
+                <Link href="/pos?change=1" title="Switch branch" className="flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold hover:bg-paper-2">
+                  <span className="truncate">{branch.name}</span>
+                  <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
+                  <span className="sr-only">· switch branch</span>
+                </Link>
+              )}
             </h1>
             <Clock />
             {shift && (
@@ -378,7 +385,7 @@ export default function PosApp({ branch }: { branch: PosBranch }) {
           )}
         </div>
       ) : shift === null ? (
-        <ShiftOpen branchId={branch.id} branchName={branch.name} defaultName={localStorage.getItem("pos-cashier") ?? ""} onOpen={setShift} />
+        <ShiftOpen branchId={branch.id} branchName={branch.name} defaultName={localStorage.getItem("pos-cashier") || userName} onOpen={setShift} />
       ) : (
         <>
           <div className="flex min-h-0 flex-1">

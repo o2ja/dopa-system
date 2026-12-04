@@ -13,7 +13,7 @@ import { SiteNav } from "@/components/customer/SiteNav";
 
 export const metadata: Metadata = {
   title: "Careers",
-  description: "Join Dopa in Amman: open roles for baristas, kitchen and pizza prep, and shift supervisors.",
+  description: "Join Dopa at the University of Jordan: open roles for baristas, kitchen and pizza prep, and shift supervisors.",
 };
 
 const PERKS = [
@@ -49,7 +49,7 @@ async function Careers({ searchParams }: Pick<PageProps<"/careers">, "searchPara
               <p data-hero className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-gold">Careers at Dopa</p>
               <h1 data-hero-title className="max-w-[12ch] font-display text-5xl font-medium leading-[1] tracking-[-0.03em] text-espresso-2 md:text-7xl">Make someone&rsquo;s day, every shift.</h1>
               <p data-hero className="mt-7 max-w-md text-lg leading-relaxed text-ink-2">
-                We are a small team across two Amman branches. If you care about a good cup, a clean station and a warm hello, there is a corner for you here.
+                We are a small team across two branches inside the University of Jordan. If you care about a good cup, a clean station and a warm hello, there is a corner for you here.
               </p>
               <a data-hero href="#roles" className="mt-9 inline-flex min-h-12 items-center gap-2 rounded-full bg-espresso px-7 font-semibold text-cream transition-colors hover:bg-espresso-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso">
                 See {ROLES.length} open roles <ArrowDown className="size-4" />

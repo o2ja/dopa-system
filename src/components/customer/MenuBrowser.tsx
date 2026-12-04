@@ -92,7 +92,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
       {visible.map((c) => (
         <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-40 pt-12">
-          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight text-espresso-2">{c.name}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
+          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight text-espresso-2">{c.name}{c.nameAr && <span lang="ar" className="font-sans text-lg font-normal text-ink-2">{c.nameAr}</span>}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {c.items.map((item) => {
               const { price, from } = fromPrice(item);
@@ -110,6 +110,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                   <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex-1 p-5 pb-3">
                     <h3 className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</h3>
+                    {item.nameAr && <p lang="ar" className="text-sm text-muted">{item.nameAr}</p>}
                     {item.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
                     {sizes.length > 1 && (
                       <p className="mt-2 text-xs text-muted">{sizes.map((v) => v.name).join(" · ")}{meal ? " (meal +1 JD)" : ""}</p>

@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
 import type { OrderItemModifier, ReceiptVerification } from "@/types";
@@ -23,8 +24,23 @@ export async function readJson(req: Request): Promise<Record<string, unknown>> {
   return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
 }
 
+/** Signed-in user; cashiers may only touch their own branch. Single choke point for every POS/shift API. */
+export async function assertBranchAccess(branchId: string) {
+  const user = await currentUser();
+  if (!user) throw new OrderError("Unauthorized", 401);
+  if (user.role === "CASHIER" && user.branchId !== branchId) throw new OrderError("This account is locked to another branch", 403);
+  return user;
+}
+
+export async function orderBranch(orderId: string) {
+  const o = await db.order.findUnique({ where: { id: orderId }, select: { branchId: true } });
+  if (!o) throw new OrderError("Order not found", 404);
+  return assertBranchAccess(o.branchId);
+}
+
 export async function requireBranch(branchId: unknown) {
   if (typeof branchId !== "string" || !branchId) throw new OrderError("Branch is required");
+  await assertBranchAccess(branchId);
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
   return branch;

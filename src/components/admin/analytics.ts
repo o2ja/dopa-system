@@ -14,24 +14,25 @@ const dayLabel = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: 
 export const ammanClock = (d = new Date()) =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Amman" }).format(d);
 
-export async function getAnalytics(range: Range) {
+/** `branchId` undefined = all branches combined. */
+export async function getAnalytics(range: Range, branchId?: string) {
   await connection(); // per-request: depends on the current time
   const todayStart = dayStart(Date.now());
   const weekStart = todayStart - 6 * DAY;
   const rangeStart = range === "today" ? todayStart : weekStart;
 
   const [branches, orders, items, pendingCliq, failedJobs] = await Promise.all([
-    db.branch.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
+    db.branch.findMany({ where: { id: branchId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
     db.order.findMany({
-      where: { createdAt: { gte: new Date(weekStart) } },
+      where: { branchId, createdAt: { gte: new Date(weekStart) } },
       select: { branchId: true, createdAt: true, total: true, paymentMethod: true, paymentStatus: true, source: true, status: true },
     }),
     db.orderItem.findMany({
-      where: { order: { paymentStatus: "paid", createdAt: { gte: new Date(rangeStart) } } },
+      where: { order: { branchId, paymentStatus: "paid", createdAt: { gte: new Date(rangeStart) } } },
       select: { name: true, quantity: true, lineTotal: true },
     }),
-    db.order.count({ where: { status: "pending_verification" } }),
-    db.printJob.count({ where: { status: "failed" } }),
+    db.order.count({ where: { branchId, status: "pending_verification" } }),
+    db.printJob.count({ where: { branchId, status: "failed" } }),
   ]);
 
   const paid = orders.filter((o) => o.paymentStatus === "paid");

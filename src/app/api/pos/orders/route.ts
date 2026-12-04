@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createOrder } from "@/lib/orders";
 import type { CartLineInput, PaymentMethod } from "@/types";
-import { bad, handle, readJson } from "../_lib";
+import { bad, handle, readJson, requireBranch } from "../_lib";
 
 export function POST(req: Request) {
   return handle(async () => {
     const b = await readJson(req);
-    if (typeof b.branchId !== "string") return bad("Branch is required");
+    const branch = await requireBranch(b.branchId);
     if (b.paymentMethod !== "cash" && b.paymentMethod !== "cliq" && b.paymentMethod !== "card") return bad("Invalid payment method");
     if (!Array.isArray(b.items)) return bad("The ticket is empty");
 
@@ -21,7 +21,7 @@ export function POST(req: Request) {
     if (table !== null && (!Number.isInteger(table) || table < 1 || table > 999)) return bad("Invalid table number");
 
     const order = await createOrder({
-      branchId: b.branchId,
+      branchId: branch.id,
       source: "pos",
       paymentMethod: b.paymentMethod as PaymentMethod,
       items,

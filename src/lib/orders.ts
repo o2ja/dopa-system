@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { verifyWebhook } from "@/lib/payments";
 import { dispatchPrintJobs } from "@/lib/print-dispatcher";
-import type { CreateOrderInput, OrderItemModifier, OrderStatus, PaymentStatus } from "@/types";
+import { ONLINE_CARD_ENABLED, type CreateOrderInput, type OrderItemModifier, type OrderStatus, type PaymentStatus } from "@/types";
 
 export class OrderError extends Error {
   constructor(message: string, public status = 400) {
@@ -21,7 +21,8 @@ const startOfToday = () => {
  * - pos: paid on the spot, goes straight to "preparing" and prints (cash opens the drawer).
  * - qr (seated table): cash / card / cliq collected at the table. Goes straight to "received" (Incoming orders),
  *   unpaid, and prints right away; staff mark it paid from the queue.
- * - pickup: online card only. Created as pending_payment (hidden from POS, no print) until the payment
+ * - pickup, ONLINE_CARD_ENABLED=false (launch): paid at the counter; "received" + unpaid, printed once staff accept it.
+ * - pickup, ONLINE_CARD_ENABLED: online card only. Created as pending_payment (hidden from POS, no print) until the payment
  *   webhook calls settlePayment, which makes it "received"; it prints once staff accept it (fake-order guard).
  */
 export async function createOrder(input: CreateOrderInput) {
@@ -30,7 +31,8 @@ export async function createOrder(input: CreateOrderInput) {
   if (!["cash", "cliq", "card"].includes(paymentMethod)) throw new OrderError("Invalid payment method");
   if (!Array.isArray(input.items) || input.items.length === 0) throw new OrderError("Your cart is empty");
   if (input.items.length > 50) throw new OrderError("Too many items in one order");
-  if (source === "pickup" && paymentMethod !== "card") throw new OrderError("Pickup orders are paid online by card"); // qr: cash / card / cliq at the table
+  const payOnline = source === "pickup" && ONLINE_CARD_ENABLED; // otherwise pickup is paid at the counter like a table order
+  if (payOnline && paymentMethod !== "card") throw new OrderError("Pickup orders are paid online by card");
 
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
@@ -97,7 +99,7 @@ export async function createOrder(input: CreateOrderInput) {
   });
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const status: OrderStatus = source === "pos" ? "preparing" : source === "qr" ? "received" : "pending_payment";
+  const status: OrderStatus = source === "pos" ? "preparing" : payOnline ? "pending_payment" : "received";
   const paymentStatus: PaymentStatus = source === "pos" ? "paid" : "unpaid";
 
   let shiftId = input.shiftId ?? null;

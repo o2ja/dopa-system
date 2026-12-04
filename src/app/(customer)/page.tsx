@@ -21,8 +21,8 @@ const ghost = `${btn} border border-espresso/25 text-espresso-2 hover:border-esp
 const frame = "mx-auto w-full max-w-7xl px-4 md:px-8";
 const h2 = "font-display text-4xl font-medium leading-[1.05] tracking-[-0.025em] md:text-5xl";
 const eyebrow = "mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-gold";
-const mapsUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, Amman, Jordan`)}`;
-const mapsEmbed = (address: string) => `https://maps.google.com/maps?q=${encodeURIComponent(`${address}, Amman, Jordan`)}&z=15&hl=en&output=embed`;
+const mapsUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+const mapsEmbed = (address: string) => `https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=15&hl=en&output=embed`;
 
 const blurbs: [RegExp, string, ShotSlug | null][] = [
   [/iced|cold/i, "Iced coffee and chilled drinks, built over clear ice.", "iced-latte"],
@@ -91,7 +91,7 @@ async function Home() {
           <div aria-hidden className="doodles pointer-events-none absolute inset-0 opacity-[0.045] [mask-image:linear-gradient(to_bottom,black_55%,transparent)]" />
           <div className={`${frame} relative grid gap-12 pt-10 pb-20 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:pt-16 lg:pb-28`}>
             <div>
-              <p data-hero className={eyebrow}>Coffee corner &amp; snacks · Amman</p>
+              <p data-hero className={eyebrow}>Coffee corner &amp; snacks · University of Jordan</p>
               <h1 data-hero-title className="max-w-[11ch] font-display text-[3rem] font-medium leading-[0.98] tracking-[-0.035em] text-espresso-2 sm:text-7xl xl:text-[5.75rem]">
                 Your daily dose of good.
               </h1>
@@ -192,7 +192,7 @@ async function Home() {
         <section id="visit" aria-labelledby="visit-h" data-reveal className={`${frame} scroll-mt-20 py-20 lg:py-28`}>
           <div data-r className="mb-12">
             <p className={eyebrow}>Visit · Hours</p>
-            <h2 id="visit-h" className={h2}>Two corners of Amman</h2>
+            <h2 id="visit-h" className={h2}>Two corners of the University of Jordan</h2>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             {branches.map((b) => (

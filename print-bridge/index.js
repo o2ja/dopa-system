@@ -19,14 +19,16 @@ if (!API_BASE_URL || !BRANCH_ID || !BRIDGE_SECRET) {
 }
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
-const headers = { "x-bridge-secret": BRIDGE_SECRET, "content-type": "application/json" };
+// x-branch-id scopes every call server-side: this PC only ever sees and reports its own branch's jobs.
+const headers = { "x-bridge-secret": BRIDGE_SECRET, "x-branch-id": BRANCH_ID, "content-type": "application/json" };
 const api = (p, init) => fetch(`${API_BASE_URL.replace(/\/+$/, "")}${p}`, { ...init, headers, signal: AbortSignal.timeout(8000) });
 
 const ENV_IP = { coffee: process.env.COFFEE_PRINTER_IP, kitchen: process.env.KITCHEN_PRINTER_IP, pizza: process.env.PIZZA_PRINTER_IP, cashier: process.env.CASHIER_PRINTER_IP };
 const printerIp = (station, branch) => ENV_IP[station] || branch[`${station}PrinterIp`] || "";
 
 async function fetchPending() {
-  const res = await api(`/api/print-jobs/pending?branchId=${encodeURIComponent(BRANCH_ID)}`);
+  const res = await api("/api/print-jobs/pending");
+  if (res.status === 400) throw new Error(`Server does not know branch "${BRANCH_ID}": check BRANCH_ID in .env`);
   if (res.status === 401) throw new Error("401 from server: BRIDGE_SECRET does not match (or is unset on the server)");
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return res.json();
@@ -77,6 +79,10 @@ const sleep = (ms) =>
     wake = () => (clearTimeout(t), resolve());
   });
 
+// A Windows service must never die on a Wi-Fi blip: log stray errors and keep polling.
+process.on("unhandledRejection", (e) => log("unhandled rejection (ignored):", e?.message ?? e));
+process.on("uncaughtException", (e) => log("uncaught exception (ignored):", e?.message ?? e));
+
 process.on("SIGINT", () => {
   log("SIGINT: finishing the current job, then stopping...");
   running = false;
@@ -107,9 +113,11 @@ while (running) {
     }
     await sleep(POLL_MS);
   } catch (err) {
+    // exponential backoff with jitter, capped at 30s; resets on the first good poll
     backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
-    log(`API unreachable or erroring (${err.message}). Retrying in ${backoff / 1000}s`);
-    await sleep(backoff);
+    const wait = Math.round(backoff * (0.8 + Math.random() * 0.4));
+    log(`API unreachable or erroring (${err.message}). Retrying in ${(wait / 1000).toFixed(1)}s`);
+    await sleep(wait);
   }
 }
 server.close();

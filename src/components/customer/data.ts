@@ -27,7 +27,7 @@ const itemInclude = {
 
 const itemDTO = (
   m: {
-    id: string; name: string; description: string; basePrice: number; isPopular: boolean; image: string | null;
+    id: string; name: string; nameAr: string; description: string; basePrice: number; isPopular: boolean; image: string | null;
     variants: ItemDTO["variants"];
     modifierGroups: ItemDTO["groups"];
   },
@@ -35,6 +35,7 @@ const itemDTO = (
 ): ItemDTO => ({
   id: m.id,
   name: m.name,
+  nameAr: m.nameAr,
   description: /^one\s*size$/i.test(m.description.trim()) ? "" : m.description, // import placeholder, not copy
   basePrice: m.basePrice,
   isPopular: m.isPopular,
@@ -60,7 +61,7 @@ export async function getMenu(slug: string) {
   });
   const categories: CategoryDTO[] = cats
     .filter((c) => c.items.length)
-    .map((c) => ({ id: c.id, name: c.name, items: c.items.map((m) => itemDTO(m, !soldOut.has(m.id))) }));
+    .map((c) => ({ id: c.id, name: c.name, nameAr: c.nameAr, items: c.items.map((m) => itemDTO(m, !soldOut.has(m.id))) }));
   return { branch: branchDTO(branch), categories };
 }
 

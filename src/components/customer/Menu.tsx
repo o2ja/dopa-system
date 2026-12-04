@@ -182,9 +182,9 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
           {!canOrder ? (
             <Notice dot="bg-wine" title="This branch is closed right now" text={`You can browse the menu. Ordering opens again during opening hours (${hoursLabel(branch.hours)}).`} />
           ) : table ? (
-            <Notice dot="bg-sage" title={`Table ${table}`} text="We'll bring your order to your table. Pay securely by card online." />
+            <Notice dot="bg-sage" title={`Table ${table}`} text="We'll bring your order to your table. Pay the team with cash, card or CliQ." />
           ) : (
-            <Notice dot="bg-gold" title="Pickup order" text="Order ahead, then collect it from the branch at the time you choose. Pay securely by card online." />
+            <Notice dot="bg-gold" title="Pickup order" text="Order ahead, then collect it from the branch at the time you choose. Pay at the counter with cash, card or CliQ." />
           )}
 
           <label className="relative mt-5 block max-w-md">
@@ -212,7 +212,9 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
 
           {visible.map((c) => (
             <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-32 pt-12">
-              <h2 id={`h-${c.id}`} data-cat-h className="mb-6 font-display text-3xl font-medium tracking-tight md:text-4xl">{c.name}</h2>
+              <h2 id={`h-${c.id}`} data-cat-h className="mb-6 font-display text-3xl font-medium tracking-tight md:text-4xl">
+                {c.name} {c.nameAr && <span lang="ar" className="font-sans text-xl font-normal text-muted">{c.nameAr}</span>}
+              </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {c.items.map((item) => (
                   <ItemCard key={item.id} item={item} canOrder={canOrder} onOpen={() => setOpen(item)} onQuickAdd={() => quickAdd(item)} />
@@ -275,6 +277,7 @@ function ItemCard({ item, canOrder, onOpen, onQuickAdd }: { item: ItemDTO; canOr
     <li data-card data-item={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-colors ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
       <button type="button" onClick={onOpen} disabled={sold} className="flex flex-1 flex-col items-start gap-1.5 rounded-t-card p-5 pb-3 text-start disabled:cursor-not-allowed">
         <span className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</span>
+        {item.nameAr && <span lang="ar" className="block text-sm text-muted">{item.nameAr}</span>}
         {item.description && <span className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</span>}
       </button>
       <div className="flex items-center justify-between gap-3 px-5 pb-4">

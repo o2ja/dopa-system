@@ -11,13 +11,13 @@ const fmtDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-dig
 const fmtTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Amman" });
 const date = (iso) => (iso ? fmtDate.format(new Date(iso)).replace(",", "") : "");
 export const money = (fils) => (Number(fils || 0) / 1000).toFixed(3);
-const PAY = { cash: "نقداً", cliq: "CliQ", card: "بطاقة" };
-const SIZE_AR = { Small: "صغير", Medium: "وسط", Large: "كبير", Regular: "عادي", Meal: "وجبة" };
+// Labels are English only; item names print bilingual (English, Arabic underneath).
+const PAY = { cash: "Cash", cliq: "CliQ", card: "Card" };
 
 function orderType(p) {
-  if (p.tableNumber != null) return `صالة - طاولة ${p.tableNumber}`;
-  if (p.source === "pickup" && p.pickupTime) return `سفري - استلام ${fmtTime.format(new Date(p.pickupTime))}`;
-  return "سفري";
+  if (p.tableNumber != null) return `Dine-in · Table ${p.tableNumber}`;
+  if (p.source === "pickup" && p.pickupTime) return `Pickup · ${fmtTime.format(new Date(p.pickupTime))}`;
+  return "Takeaway";
 }
 
 const measure = createCanvas(1, 1).getContext("2d");
@@ -79,7 +79,7 @@ function page() {
     });
   };
 
-  /** Right-to-left bordered table: widths[0] / cells[0] is the rightmost column. */
+  /** Bordered table, left to right: widths[0] / cells[0] is the leftmost column. */
   const tableRow = (widths, cells, { size = 26, bold = false } = {}) => {
     // each cell: array of [text, size, bold] lines
     const cols = cells.map((cell, i) =>
@@ -91,19 +91,19 @@ function page() {
     preview.push("| " + cells.map((cell) => [].concat(cell).map((c) => c?.t ?? c).join(" / ")).join(" | ") + " |");
     const height = Math.max(...cols.map((col) => col.reduce((sum, l) => sum + Math.ceil(l.s * 1.35), 0))) + 12;
     add(height, (ctx, y) => {
-      let right = W - 1;
+      let left = 1;
       widths.forEach((width, i) => {
-        const left = Math.max(1, right - width);
+        const right = Math.min(W - 1, left + width);
         ctx.lineWidth = 2;
         ctx.strokeRect(left, y, right - left, height);
         let ly = y + 8;
         for (const { line, s, b } of cols[i]) {
-          // names hug the right edge (RTL), numbers are centred
-          if (i === 0) draw(ctx, line, right - 8, ly, s, b, "right");
+          // names hug the left edge, numbers are centred
+          if (i === 0) draw(ctx, line, left + 8, ly, s, b, "left");
           else draw(ctx, line, (left + right) / 2, ly, s, b);
           ly += Math.ceil(s * 1.35);
         }
-        right = left;
+        left = right;
       });
     });
   };
@@ -146,20 +146,21 @@ function raster(canvas) {
   return Buffer.concat(out);
 }
 
-/** Item name cell: Arabic (or English) name, then size, add-ons and note underneath. */
+/** Item name cell: English name, Arabic name, then size, add-ons and note underneath. */
 function nameCell(it, size) {
   const sub = (t) => ({ t, s: size - 6, b: false });
   return [
-    { t: it.nameAr || it.name },
-    ...(it.variant ? [sub(it.nameAr ? SIZE_AR[it.variant] ?? it.variant : it.variant)] : []),
+    { t: it.name },
+    ...(it.nameAr ? [{ t: it.nameAr, s: size - 4 }] : []),
+    ...(it.variant ? [sub(it.variant)] : []),
     ...(it.modifiers ?? []).map((m) => sub(`+ ${m}`)),
-    ...(it.notes ? [sub(`ملاحظة: ${it.notes}`)] : []),
+    ...(it.notes ? [sub(`Note: ${it.notes}`)] : []),
   ];
 }
 
 /** Station prep ticket: order number first, name + quantity only, no prices. */
 function ticket(doc, p) {
-  if (p.reprint) doc.text("** إعادة طباعة / REPRINT **", { size: 32, bold: true });
+  if (p.reprint) doc.text("** REPRINT **", { size: 32, bold: true });
   if (p.orderNumber != null) doc.boxed(String(p.orderNumber), { size: 120, width: 360 });
   doc.text(orderType(p), { size: 38, bold: true });
   doc.text(date(p.createdAt), { size: 28 });
@@ -167,17 +168,17 @@ function ticket(doc, p) {
   if (p.customerName) doc.text(p.customerName, { size: 28 });
   doc.gap();
   const widths = [456, 120];
-  doc.tableRow(widths, ["اسم الصنف", "الكمية"], { size: 28, bold: true });
+  doc.tableRow(widths, ["Item", "Qty"], { size: 28, bold: true });
   for (const it of p.items ?? []) doc.tableRow(widths, [nameCell(it, 34), String(it.quantity)], { size: 34, bold: true });
   if (p.notes) {
     doc.gap();
-    doc.text(`ملاحظات الطلب: ${p.notes}`, { size: 28, bold: true });
+    doc.text(`Order notes: ${p.notes}`, { size: 28, bold: true });
   }
 }
 
 /** Customer receipt. */
 function receipt(doc, p) {
-  if (p.reprint) doc.text("** إعادة طباعة / REPRINT **", { size: 30, bold: true });
+  if (p.reprint) doc.text("** REPRINT **", { size: 30, bold: true });
   doc.text("Dopa Cafe", { size: 52, bold: true });
   if (p.branchName) doc.text(p.branchName, { size: 24 });
   doc.gap();
@@ -187,17 +188,17 @@ function receipt(doc, p) {
   if (p.customerName) doc.text(p.customerName, { size: 26 });
   doc.gap();
   const widths = [256, 90, 110, 120];
-  doc.tableRow(widths, ["اسم الصنف", "الكمية", "السعر", "الإجمالي"], { size: 24, bold: true });
+  doc.tableRow(widths, ["Item", "Qty", "Price", "Total"], { size: 24, bold: true });
   for (const it of p.items ?? [])
     doc.tableRow(widths, [nameCell(it, 26), String(it.quantity), money(it.lineTotal / (it.quantity || 1)), money(it.lineTotal)], { size: 24 });
   doc.gap();
   if (p.discount) {
-    doc.text(`المجموع الفرعي: ${money(p.subtotal)}`, { size: 26 });
-    doc.text(`الخصم: ${money(p.discount)}`, { size: 26 });
+    doc.text(`Subtotal: JOD ${money(p.subtotal)}`, { size: 26 });
+    doc.text(`Discount: JOD ${money(p.discount)}`, { size: 26 });
   }
-  doc.boxed(`المجموع: ${money(p.total ?? p.subtotal)}`, { size: 42 });
-  if (p.paymentMethod) doc.text(`طريقة الدفع: ${PAY[p.paymentMethod] ?? p.paymentMethod}`, { size: 26 });
-  doc.text("شكراً لزيارتكم", { size: 28, bold: true });
+  doc.boxed(`Total: JOD ${money(p.total ?? p.subtotal)}`, { size: 42 });
+  if (p.paymentMethod) doc.text(`Payment: ${PAY[p.paymentMethod] ?? p.paymentMethod}`, { size: 26 });
+  doc.text("Thank you for visiting Dopa", { size: 28, bold: true });
 }
 
 const INIT = Buffer.from([0x1b, 0x40]);

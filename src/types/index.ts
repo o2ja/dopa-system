@@ -14,6 +14,14 @@ export type OrderStatus =
   | "cancelled"
   | "voided";
 export type PaymentMethod = "cash" | "cliq" | "card";
+
+/**
+ * Online Visa/Mastercard checkout for pickup orders. Off for launch: the gateway code (src/lib/payments.ts,
+ * /api/payments/*) stays wired, and pickup orders are paid at the counter (cash, card machine or CliQ).
+ * Flip to true once the merchant account is live.
+ */
+export const ONLINE_CARD_ENABLED = false;
+export const ONLINE_CARD_NOTICE = "Online Visa payment is currently unavailable (Coming Soon)";
 export type PaymentStatus = "unpaid" | "pending_verification" | "paid" | "rejected";
 
 /** Local OCR pre-check of a CliQ receipt. Advisory only: the cashier still decides. */
@@ -44,7 +52,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   voided: "Voided",
 };
 
-export const PAYMENT_LABEL: Record<PaymentMethod, string> = { cash: "Cash", cliq: "CliQ", card: "Card / Visa" };
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = { cash: "Cash", cliq: "CliQ", card: "Card" };
 
 /** What a client sends to create an order. Prices are always recomputed on the server. */
 export interface CartLineInput {

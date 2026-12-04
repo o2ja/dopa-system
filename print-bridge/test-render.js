@@ -8,7 +8,7 @@ import { money, renderJob } from "./receipt-renderer.js";
 import { createServer } from "./server.js";
 
 const base = {
-  branchName: "Dopa · Jabal Amman",
+  branchName: "University of Jordan — Faculty of Agriculture",
   orderNumber: 42,
   source: "qr",
   tableNumber: 5,

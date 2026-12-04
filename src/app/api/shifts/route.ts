@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
-import { bad, handle, readJson, requireBranch } from "../pos/_lib";
+import { assertBranchAccess, bad, handle, readJson, requireBranch } from "../pos/_lib";
 
 const asShift = (s: { openedAt: Date; closedAt: Date | null }) => ({ ...s, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null });
 
@@ -25,6 +25,8 @@ export function POST(req: Request) {
     if (await db.shift.findFirst({ where: { branchId: branch.id, status: "open" } })) throw new OrderError("A shift is already open", 409);
 
     const shift = await db.shift.create({ data: { branchId: branch.id, cashierName, openingFloat } });
+    const user = await assertBranchAccess(branch.id);
+    await db.auditLog.create({ data: { action: "shift_open", actor: user.username, branchId: branch.id, detail: `${cashierName}, float ${openingFloat} fils` } });
     return NextResponse.json({ shift: asShift(shift) }, { status: 201 });
   });
 }

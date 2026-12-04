@@ -37,6 +37,7 @@ export interface VariantDTO {
 export interface ItemDTO {
   id: string;
   name: string;
+  nameAr: string;
   description: string;
   basePrice: number;
   isPopular: boolean;
@@ -49,6 +50,7 @@ export interface ItemDTO {
 export interface CategoryDTO {
   id: string;
   name: string;
+  nameAr: string;
   items: ItemDTO[];
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, LogOut, Menu, X } from "lucide-react";
@@ -18,7 +19,7 @@ function signOut() {
 }
 
 /** Sidebar on lg+, slide-in drawer below. */
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children, user }: { children: React.ReactNode; user: { name: string; role: string } }) {
   const [open, setOpen] = useState(false);
   const aside = useRef<HTMLElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -57,7 +58,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <button className={iconBtn} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
           <Menu className="size-5" strokeWidth={1.75} />
         </button>
-        <p className="font-display text-xl font-medium">Dopa</p>
+        <p className="flex items-center gap-2 font-display text-xl font-medium">
+          <Image src="/images/brand/logo-mark-dark.png" alt="" width={28} height={28} className="size-7" /> Dopa
+        </p>
         <span className="size-11" aria-hidden />
       </header>
 
@@ -75,14 +78,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       >
         <div className="mb-8 flex items-start justify-between lg:mb-10">
           <div>
-            <p className="font-display text-2xl font-medium text-ink">Dopa</p>
-            <p className="mt-0.5 text-xs text-muted">Admin</p>
+            <p className="flex items-center gap-2 font-display text-2xl font-medium text-ink">
+              <Image src="/images/brand/logo-mark-dark.png" alt="" width={32} height={32} className="size-8" /> Dopa
+            </p>
+            <p className="mt-0.5 text-xs text-muted">
+              {user.name} · {user.role === "OWNER" ? "Owner" : "Manager"}
+            </p>
           </div>
           <button className={`${iconBtn} -me-2 -mt-2 lg:hidden`} onClick={() => setOpen(false)} aria-label="Close menu">
             <X className="size-5" strokeWidth={1.75} />
           </button>
         </div>
-        <AdminNav onNavigate={() => setOpen(false)} />
+        <AdminNav owner={user.role === "OWNER"} onNavigate={() => setOpen(false)} />
         <div className="mt-auto flex flex-col">
           <Link href="/pos" className="flex min-h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors hover:text-ink">
             Point of sale

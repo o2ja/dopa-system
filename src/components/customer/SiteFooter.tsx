@@ -13,7 +13,7 @@ export function SiteFooter({ branches = [] }: { branches?: BranchDTO[] }) {
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pt-16 pb-10 md:grid-cols-[1.3fr_1fr_1fr] md:px-8">
         <div>
           <Image src="/images/brand/logo-snacks-light.png" alt="Dopa, coffee corner and snacks" width={900} height={655} className="h-28 w-auto" />
-          <p className="mt-6 max-w-xs text-sm leading-relaxed text-cream/60">Specialty coffee, a cold bar and an all-day kitchen. Two corners of Amman, one daily dose.</p>
+          <p className="mt-6 max-w-xs text-sm leading-relaxed text-cream/60">Specialty coffee, a cold bar and an all-day kitchen. Two cafés inside the University of Jordan, one daily dose.</p>
         </div>
         <div>
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-sand">Find us</h2>

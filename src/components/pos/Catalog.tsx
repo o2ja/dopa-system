@@ -42,6 +42,7 @@ function Tile({ item, off, onTap, onLongPress }: { item: PosItem; off: boolean; 
         <span className="text-base font-semibold leading-snug sm:text-lg">{item.name}</span>
         {item.isPopular && !off && <Star className="mt-1 size-4 shrink-0 fill-gold text-gold" />}
       </div>
+      {item.nameAr && <span lang="ar" className="-mt-0.5 block text-sm leading-snug text-muted">{item.nameAr}</span>}
       <div className="mt-2 flex items-end justify-between gap-2">
         {off ? (
           <span className="flex items-center gap-1 text-sm font-medium text-wine">
@@ -81,7 +82,7 @@ export default function Catalog({
     : active === POPULAR
       ? popular
       : (categories.find((c) => c.id === active)?.items ?? []);
-  const tabs = [...(popular.length ? [{ id: POPULAR, name: "Popular" }] : []), ...categories];
+  const tabs = [...(popular.length ? [{ id: POPULAR, name: "Popular", nameAr: "" }] : []), ...categories];
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
@@ -96,6 +97,7 @@ export default function Catalog({
             className={`min-h-12 shrink-0 rounded-xl px-4 py-3 text-start font-semibold md:py-4 ${press} ${!needle && active === c.id ? "bg-ink text-paper" : "text-ink-2 hover:bg-card active:bg-card"}`}
           >
             {c.name}
+            {c.nameAr && <span lang="ar" className="block text-xs font-normal opacity-70">{c.nameAr}</span>}
           </button>
         ))}
       </nav>

@@ -25,8 +25,7 @@ services:
     environment:
       DATABASE_URL: postgresql://dopa:${POSTGRES_PASSWORD:-dopa}@db:5432/dopa
       BRIDGE_SECRET: ${BRIDGE_SECRET:?set BRIDGE_SECRET in .env}
-      STAFF_PASSWORD: ${STAFF_PASSWORD:?set STAFF_PASSWORD in .env}
-      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-paytabs}
       PAYMENT_MODE: ${PAYMENT_MODE:-} # set "mock" in .env for testing; production refuses implicit mock
       PAYMENT_PROFILE_ID: ${PAYMENT_PROFILE_ID:-}
       PAYMENT_API_KEY: ${PAYMENT_API_KEY:-}

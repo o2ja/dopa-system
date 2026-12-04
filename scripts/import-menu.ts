@@ -10,6 +10,14 @@ const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--")) ?? "dopa_menu_pos.xlsx";
 const STATIONS = ["coffee", "kitchen", "pizza", "cashier"];
 const MEAL_FILS = 1000; // notes column: "For Meal Add 1JD"
+// The sheet has no Arabic category column; menu categories are bilingual on the site, POS and receipts.
+const CATEGORY_AR: Record<string, string> = {
+  "Iced Drinks": "مشروبات مثلجة", "Hot Drinks": "مشروبات ساخنة", Smoothies: "سموذي", "Daily Drinks": "مشروبات يومية",
+  Mojito: "موهيتو", "Mojito Sugar Free, Gluten Free": "موهيتو خالٍ من السكر والغلوتين", "Energy Mix": "مشروبات الطاقة",
+  "Dopa Bubble": "دوبا بابل", Juices: "عصائر", "Chicken Burger": "برغر دجاج", "Beef Burger": "برغر لحم", Boxes: "بوكسات",
+  Sandwiches: "سندويشات", Breakfast: "فطور", Manakeesh: "مناقيش", Pizza: "بيتزا", Italian: "إيطالي", Salads: "سلطات",
+  Pasta: "باستا", Appetizers: "مقبلات",
+};
 
 type Item = { category: string; name: string; nameAr: string; station: string; description: string; variants: { name: string; price: number }[]; price: number };
 
@@ -60,7 +68,8 @@ async function main() {
         const kept: string[] = [];
         for (const [sortOrder, name] of categories.entries()) {
           const kind = items.find((i) => i.category === name)!.station === "coffee" ? "coffee" : "restaurant";
-          const category = await tx.category.upsert({ where: { name }, create: { name, kind, sortOrder }, update: { kind, sortOrder } });
+          const nameAr = CATEGORY_AR[name] ?? "";
+          const category = await tx.category.upsert({ where: { name }, create: { name, nameAr, kind, sortOrder }, update: { nameAr, kind, sortOrder } });
           for (const [order, i] of items.filter((x) => x.category === name).entries()) {
             const data = { nameAr: i.nameAr, description: i.description, station: i.station, basePrice: i.price, sortOrder: order, isActive: true };
             const { id } = await tx.menuItem.upsert({

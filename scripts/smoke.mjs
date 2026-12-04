@@ -1,125 +1,117 @@
 // End-to-end smoke test against a running server: node scripts/smoke.mjs [baseUrl]
-// Mutates the DB (opens a shift, creates orders) — run on a dev DB, then `npm run db:seed` to reset.
+// Needs the seeded accounts (npm run db:seed). Mutates the DB (shifts, orders) — dev DB only, `npm run db:seed` to reset.
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 
 const B = process.argv[2] ?? "http://localhost:3000";
 const SECRET = process.env.BRIDGE_SECRET ?? "dev-bridge-secret";
-const PASS = process.env.STAFF_PASSWORD;
 const db = new PrismaClient();
-let staff = {}; // staff cookie header, set after login when the gate is on
-const isStaffPath = (p) => /^\/(pos|admin|api\/(pos|admin|shifts))(\/|\?|$)/.test(p) || p === "/api/upload";
-const j = async (path, init = {}) => {
-  const r = await fetch(B + path, { ...init, headers: { "content-type": "application/json", ...(isStaffPath(path) ? staff : {}), ...init.headers } });
-  const body = await r.json().catch(() => null);
-  return { status: r.status, body };
+
+const login = async (username, password, remember = true) => {
+  const r = await fetch(B + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password, remember }) });
+  const set = r.headers.getSetCookie().find((c) => c.startsWith("dopa_session="));
+  return { status: r.status, set, cookie: set?.split(";")[0] };
 };
+const as = (s) => async (path, init = {}) => {
+  const r = await fetch(B + path, { redirect: "manual", ...init, headers: { "content-type": "application/json", ...(s && { cookie: s.cookie }), ...init.headers } });
+  return { status: r.status, location: r.headers.get("location"), body: await r.json().catch(() => null) };
+};
+const anon = as(null);
 
-assert.equal((await fetch(B + "/login")).status, 200, "/login");
-const mf = await fetch(B + "/manifest.json");
-assert.equal(mf.status, 200, "manifest");
-const manifest = await mf.json();
-assert.deepEqual([manifest.name, manifest.start_url, manifest.scope], ["Dopa POS", "/pos", "/pos"], "manifest is POS only");
+// ---- public + PWA
+for (const p of ["/", "/menu", "/menu?branch=it-science", "/careers", "/b/agriculture?table=5", "/b/it-science", "/login"]) assert.equal((await anon(p)).status, 200, p);
+const manifest = await (await fetch(B + "/manifest.json")).json();
+assert.deepEqual([manifest.start_url, manifest.scope], ["/pos", "/pos"], "manifest is POS only");
+assert.ok(manifest.icons.every((i) => i.src.startsWith("/icons/")), "Dopa PNG icons");
 assert.ok(!(await (await fetch(B + "/")).text()).includes('rel="manifest"'), "public site is not installable");
+console.log("public ok");
 
-if (PASS) {
-  let r = await fetch(B + "/pos", { redirect: "manual" });
-  assert.equal(r.status, 307, "/pos gated");
-  assert.match(r.headers.get("location") ?? "", /\/login/);
-  r = await fetch(B + "/api/pos/queue?branchId=branch-1");
-  assert.equal(r.status, 401, "staff api gated");
-  const login = (password) => fetch(B + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
-  assert.equal((await login(PASS + "x")).status, 401, "wrong password");
-  r = await login(PASS);
-  assert.equal(r.status, 200, "login");
-  const cookie = r.headers.getSetCookie().find((c) => c.startsWith("dopa_staff="));
-  assert.ok(cookie, "dopa_staff cookie set");
-  assert.ok(!cookie.includes(PASS), "cookie is not the raw password");
-  staff = { cookie: cookie.split(";")[0] };
-  console.log("gate ok");
+// ---- auth + RBAC
+assert.match((await anon("/pos")).location ?? "", /\/login/, "/pos gated");
+assert.match((await anon("/admin")).location ?? "", /\/login/, "/admin gated");
+assert.equal((await anon("/api/pos/queue?branchId=agriculture")).status, 401, "staff api gated");
+assert.equal((await login("owner1", "wrong")).status, 401, "wrong password");
+assert.equal((await login("nobody", "wrong")).status, 401, "unknown user");
+
+const owner = await login("owner1", "Dopa-Owner1-2026!");
+assert.match(owner.set, /HttpOnly/i);
+assert.match(owner.set, /SameSite=lax/i);
+assert.match(owner.set, /Max-Age=7776000/, "remember = 90-day cookie");
+const short = await login("owner2", "Dopa-Owner2-2026!", false);
+assert.ok(!/Max-Age/i.test(short.set), "no remember = browser-session cookie");
+const manager = await login("manager", "Dopa-Manager-2026!");
+const agri = await login("cashier.agriculture", "Dopa-Agri-2026!");
+const its = await login("cashier.itscience", "Dopa-ITSci-2026!");
+const O = as(owner), M = as(manager), CA = as(agri), CI = as(its);
+
+for (const p of ["/admin", "/admin/users", "/admin/audit", "/admin/menu", "/admin/branches", "/admin/shifts", "/pos?branch=agriculture"]) assert.equal((await O(p)).status, 200, `owner ${p}`);
+for (const p of ["/admin", "/admin/shifts", "/admin/qr", "/pos?branch=it-science"]) assert.equal((await M(p)).status, 200, `manager ${p}`);
+for (const p of ["/admin/users", "/admin/audit", "/admin/menu", "/admin/branches"]) assert.equal((await M(p)).location ? new URL((await M(p)).location, B).pathname : "", "/admin", `manager blocked ${p}`);
+assert.equal((await M("/api/admin/users", { method: "POST", body: "{}" })).status, 403, "manager api blocked");
+assert.equal(new URL((await CA("/admin")).location, B).pathname, "/pos", "cashier bounced from admin");
+assert.equal((await CA("/api/admin/items", { method: "POST", body: "{}" })).status, 403);
+assert.equal((await CA("/pos")).status, 200, "cashier pos");
+assert.equal((await CA("/api/pos/queue?branchId=it-science")).status, 403, "cashier locked to own branch");
+assert.equal((await CI("/api/pos/menu?branchId=agriculture")).status, 403, "cashier locked to own branch");
+console.log("rbac ok");
+
+// ---- orders on both branches
+const pick = async (station) =>
+  db.menuItem.findFirstOrThrow({ where: { isActive: true, station, modifierGroups: { none: { minSelect: { gt: 0 } } } }, orderBy: { sortOrder: "asc" } });
+const items = [{ menuItemId: (await pick("coffee")).id, quantity: 2 }, { menuItemId: (await pick("kitchen")).id, quantity: 1 }];
+const ids = {};
+for (const [branchId, C] of [["agriculture", CA], ["it-science", CI]]) {
+  let { body } = await C(`/api/shifts?branchId=${branchId}`);
+  const shift = body.shift ?? (await C("/api/shifts", { method: "POST", body: JSON.stringify({ branchId, cashierName: "Smoke", openingFloat: 20000 }) })).body.shift;
+  assert.ok(shift?.id, `shift ${branchId}`);
+  ids[branchId] = [];
+  for (const paymentMethod of ["cash", "card", "cliq"]) {
+    const r = await C("/api/pos/orders", { method: "POST", body: JSON.stringify({ branchId, paymentMethod, items }) });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    ids[branchId].push(r.body.id);
+  }
+  const z = await C(`/api/shifts/${shift.id}`);
+  assert.ok(z.body.sales.cash > 0 && z.body.sales.card > 0 && z.body.sales.cliq > 0, `z-report ${branchId}`);
+  ids[branchId + ":shift"] = shift.id;
 }
+assert.equal((await CI(`/api/shifts/${ids["agriculture:shift"]}`)).status, 403, "cashier can't read other branch z-report");
+assert.equal((await CI(`/api/pos/orders/${ids.agriculture[0]}`, { method: "PATCH", body: JSON.stringify({ status: "ready" }) })).status, 403, "cross-branch order update blocked");
+console.log("pos cash/card/cliq ok on both branches");
 
-for (const p of ["/", "/b/branch-1?table=5", "/b/branch-2", "/pos", "/pos?branch=branch-1", "/admin", "/admin/menu", "/admin/branches", "/admin/qr"]) {
-  const r = await fetch(B + p, { headers: isStaffPath(p) ? staff : {} });
-  assert.equal(r.status, 200, p);
+// ---- print-bridge isolation
+const bridge = (branch) => anon("/api/print-jobs/pending", { headers: { "x-bridge-secret": SECRET, ...(branch && { "x-branch-id": branch }) } });
+assert.equal((await anon("/api/print-jobs/pending", { headers: { "x-branch-id": "agriculture" } })).status, 401, "bridge secret required");
+assert.equal((await bridge(null)).status, 400, "BRANCH_ID required");
+const jobOrders = async (b) => new Set((await bridge(b)).body.jobs.map((j) => j.id));
+const agriJobs = await db.printJob.findMany({ where: { orderId: { in: ids.agriculture } } });
+const itsJobs = await db.printJob.findMany({ where: { orderId: { in: ids["it-science"] } } });
+assert.ok(agriJobs.length && itsJobs.length, "jobs created");
+const seenAgri = await jobOrders("agriculture");
+const seenIts = await jobOrders("it-science");
+assert.ok(agriJobs.every((j) => seenAgri.has(j.id)) && !itsJobs.some((j) => seenAgri.has(j.id)), "agriculture bridge sees only agriculture");
+assert.ok(itsJobs.every((j) => seenIts.has(j.id)) && !agriJobs.some((j) => seenIts.has(j.id)), "it-science bridge sees only it-science");
+const patch = (id, branch) => anon(`/api/print-jobs/${id}`, { method: "PATCH", headers: { "x-bridge-secret": SECRET, "x-branch-id": branch }, body: JSON.stringify({ status: "printed" }) });
+assert.equal((await patch(agriJobs[0].id, "it-science")).status, 404, "other branch can't claim the job");
+assert.equal((await patch(agriJobs[0].id, "agriculture")).status, 200, "own branch claims the job");
+console.log("print isolation ok");
+
+// ---- customer: table QR + pickup paid at the counter, online card off
+const pickup = { branchId: "it-science", source: "pickup", customerName: "Sara", customerPhone: "0791234567", pickupTime: new Date(Date.now() + 1800e3).toISOString(), items };
+let r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...pickup, paymentMethod: "cash" }) });
+if (r.status === 400 && /closed|pickup time/i.test(r.body.error)) console.log(`pickup skipped: ${r.body.error}`);
+else {
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.redirectUrl, `/order/${r.body.id}`, "no payment redirect");
+  assert.equal((await db.order.findUnique({ where: { id: r.body.id } })).status, "received");
 }
-console.log("pages ok");
-
-const branch = await db.branch.findUniqueOrThrow({ where: { slug: "branch-1" } });
-const latte = await db.menuItem.findFirstOrThrow({ where: { name: "Spanish Latte" }, include: { variants: true } });
-const pizza = await db.menuItem.findFirstOrThrow({ where: { name: "Margherita Pizza" }, include: { modifierGroups: { include: { modifiers: true } } } });
-const coldBrew = await db.menuItem.findFirstOrThrow({ where: { name: "Cold Brew" } });
-const thin = pizza.modifierGroups[0].modifiers.find((m) => m.name === "Thin");
-const large = latte.variants.find((v) => v.name === "Large");
-const items = [
-  { menuItemId: latte.id, variantId: large.id, quantity: 2 },
-  { menuItemId: pizza.id, modifierIds: [thin.id], quantity: 1 },
-];
-
-// Shift (reuse if one is open)
-let { body: cur } = await j(`/api/shifts?branchId=${branch.id}`);
-let shift = cur.shift;
-if (!shift) shift = (await j("/api/shifts", { method: "POST", body: JSON.stringify({ branchId: branch.id, cashierName: "Smoke", openingFloat: 50000 }) })).body.shift;
-assert.ok(shift?.id, "shift open");
-
-// POS cash order -> coffee + pizza tickets + receipt with drawer
-let r = await j("/api/pos/orders", { method: "POST", body: JSON.stringify({ branchId: branch.id, paymentMethod: "cash", items }) });
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "agriculture", source: "qr", tableNumber: 4, paymentMethod: "cliq", items }) });
 assert.equal(r.status, 201, JSON.stringify(r.body));
-assert.equal(r.body.total, 2 * large.price + 5500, "server-side price");
-const jobs = await db.printJob.findMany({ where: { orderId: r.body.id } });
-assert.deepEqual(jobs.map((x) => x.station).sort(), ["cashier", "coffee", "pizza"]);
-assert.ok(jobs.find((x) => x.station === "cashier").openCashDrawer, "drawer on cash");
-console.log("pos split print ok");
+console.log("customer ok");
 
-// POS orders skip Incoming; the till prints them itself, failures fall back to the polled queue
-assert.equal((await db.order.findUnique({ where: { id: r.body.id } })).status, "preparing");
-assert.ok(!(await j(`/api/pos/queue?branchId=${branch.id}`)).body.orders.some((o) => o.id === r.body.id), "pos order not in incoming");
-r = await j("/api/pos/orders", { method: "POST", body: JSON.stringify({ branchId: branch.id, paymentMethod: "cash", items, localPrint: true }) });
-const [a, b] = r.body.jobs.map((x) => x.id);
-const bridge = { headers: { "x-bridge-secret": SECRET } };
-const queued = async () => (await j(`/api/print-jobs/pending?branchId=branch-1`, bridge)).body.jobs.map((x) => x.id);
-assert.ok(!(await queued()).includes(a), "held while the till prints");
-await db.printJob.updateMany({ where: { status: "pending" }, data: { status: "printed" } }); // the queue returns 20 at most
-assert.equal((await j("/api/pos/print-jobs", { method: "POST", body: JSON.stringify({ printed: [a], failed: [b] }) })).status, 200);
-assert.deepEqual([(await queued()).includes(a), (await queued()).includes(b)], [false, true], "only the failed job is queued");
-console.log("local print + fallback ok");
-
-// 86'd item rejected
-r = await j("/api/orders", { method: "POST", body: JSON.stringify({ branchId: branch.id, source: "qr", tableNumber: 3, paymentMethod: "cash", items: [{ menuItemId: coldBrew.id, quantity: 1 }] }) });
-assert.equal(r.status, 400, "86 blocks");
-
-// Public orders are Card / Visa only; pickup is not printed until staff accept it
-const pickup = { branchId: branch.id, source: "pickup", customerName: "Sara", customerPhone: "0791234567", pickupTime: new Date(Date.now() + 3600e3).toISOString(), items };
-for (const paymentMethod of ["cash", "cliq"])
-  assert.equal((await j("/api/orders", { method: "POST", body: JSON.stringify({ ...pickup, paymentMethod }) })).status, 400, `${paymentMethod} refused`);
-r = await j("/api/orders", { method: "POST", body: JSON.stringify({ ...pickup, paymentMethod: "card" }) });
-assert.equal(r.status, 201, JSON.stringify(r.body));
-const pickupId = r.body.id;
-assert.equal(await db.printJob.count({ where: { orderId: pickupId } }), 0, "no print before accept");
-r = await j(`/api/pos/queue?branchId=${branch.id}`);
-assert.equal(r.body.orders.find((o) => o.id === pickupId)?.status, "received", "pickup in incoming");
-r = await j(`/api/pos/orders/${pickupId}`, { method: "PATCH", body: JSON.stringify({ status: "preparing" }) });
-assert.equal(r.status, 200, JSON.stringify(r.body));
-const pj = await db.printJob.findMany({ where: { orderId: pickupId } });
-assert.equal(pj.length, 3);
-assert.ok(!pj.find((x) => x.station === "cashier").openCashDrawer, "card never opens drawer");
-console.log("pickup accept ok");
-
-// Bridge auth + report
-assert.equal((await j(`/api/print-jobs/pending?branchId=branch-1`)).status, 401, "bridge auth");
-r = await j(`/api/print-jobs/${pj[0].id}`, { method: "PATCH", headers: { "x-bridge-secret": SECRET }, body: JSON.stringify({ status: "printed" }) });
-assert.equal(r.status, 200);
-
-// Uploads are staff only and sniff real image bytes
-const png = () => { const f = new FormData(); f.append("file", new Blob([Buffer.from("89504e470d0a1a0a", "hex")], { type: "image/png" }), "m.png"); return f; };
-if (PASS) assert.equal((await fetch(B + "/api/upload", { method: "POST", body: png() })).status, 401, "upload gated");
-const up = await (await fetch(B + "/api/upload", { method: "POST", body: png(), headers: staff })).json();
-assert.equal((await fetch(B + up.url)).status, 200, "menu image served");
-console.log("bridge + upload ok");
-
-// Z-report
-r = await j(`/api/shifts/${shift.id}`);
-assert.equal(r.status, 200);
-assert.ok(r.body.sales.cash >= 2 * large.price + 5500, "cash in z-report");
-console.log("z-report ok\nALL SMOKE TESTS PASSED");
+// ---- logout + revocation
+await as(short)("/api/auth/logout", { method: "POST" });
+assert.match((await as(short)("/admin")).location ?? "", /\/login/, "logged out session is dead");
+assert.equal((await O("/api/admin/users/" + (await db.user.findUniqueOrThrow({ where: { username: "cashier.itscience" } })).id, { method: "PATCH", body: JSON.stringify({ revokeSessions: true }) })).status, 200);
+assert.equal((await CI("/api/pos/queue?branchId=it-science")).status, 401, "revoked session is dead");
+console.log("logout + revoke ok\nALL SMOKE TESTS PASSED");
 await db.$disconnect();

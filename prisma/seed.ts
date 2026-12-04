@@ -1,9 +1,24 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/lib/auth";
 
 const db = new PrismaClient();
 const jd = (n: number) => Math.round(n * 1000);
 
+// Default accounts. Documented in VPS_DEPLOY.md; change every password from Admin > Users after first sign-in.
+const USERS = [
+  { username: "owner1", name: "Owner 1", role: "OWNER", branchId: null, password: "Dopa-Owner1-2026!" },
+  { username: "owner2", name: "Owner 2", role: "OWNER", branchId: null, password: "Dopa-Owner2-2026!" },
+  { username: "manager", name: "Manager", role: "MANAGER", branchId: null, password: "Dopa-Manager-2026!" },
+  { username: "cashier.agriculture", name: "Agriculture Cashier", role: "CASHIER", branchId: "agriculture", password: "Dopa-Agri-2026!" },
+  { username: "cashier.itscience", name: "IT & Science Cashier", role: "CASHIER", branchId: "it-science", password: "Dopa-ITSci-2026!" },
+];
+
 async function main() {
+  await db.session.deleteMany();
+  await db.user.deleteMany();
+  await db.staff.deleteMany();
+  await db.auditLog.deleteMany();
+  await db.pettyCash.deleteMany();
   await db.printJob.deleteMany();
   await db.orderItem.deleteMany();
   await db.order.deleteMany();
@@ -19,15 +34,15 @@ async function main() {
   const [b1] = await Promise.all([
     db.branch.create({
       data: {
-        slug: "branch-1", name: "Dopa · Jabal Amman", address: "Rainbow Street, Jabal Amman",
-        phone: "0790000001", hours: "08:00-24:00", cliqAlias: "DOPAJA", cliqName: "Dopa Cafe House LLC",
+        id: "agriculture", slug: "agriculture", name: "University of Jordan — Faculty of Agriculture", address: "Faculty of Agriculture, University of Jordan, Amman",
+        phone: "0790000001", hours: "08:00-18:00", cliqAlias: "DOPAAGRI", cliqName: "Dopa Cafe House LLC",
         cashierPrinterIp: "192.168.1.50", coffeePrinterIp: "192.168.1.51", kitchenPrinterIp: "192.168.1.52", pizzaPrinterIp: "192.168.1.53",
       },
     }),
     db.branch.create({
       data: {
-        slug: "branch-2", name: "Dopa · University St.", address: "University Street, opposite the main gate",
-        phone: "0790000002", hours: "07:00-01:00", cliqAlias: "DOPAUNI", cliqName: "Dopa Cafe House LLC", tableCount: 16,
+        id: "it-science", slug: "it-science", name: "University of Jordan — Faculty of IT & Science", address: "Faculty of IT & Science, University of Jordan, Amman",
+        phone: "0790000002", hours: "08:00-18:00", cliqAlias: "DOPAITS", cliqName: "Dopa Cafe House LLC", tableCount: 16,
         coffeePrinterIp: "192.168.2.101", kitchenPrinterIp: "192.168.2.102", cashierPrinterIp: "192.168.2.103", pizzaPrinterIp: "192.168.2.104",
       },
     }),
@@ -101,7 +116,9 @@ async function main() {
   const coldBrew = await db.menuItem.findFirstOrThrow({ where: { name: "Cold Brew" } });
   await db.branchItemAvailability.create({ data: { branchId: b1.id, itemId: coldBrew.id, isAvailable: false } });
 
-  console.log(`Seeded 2 branches, 7 categories, ${await db.menuItem.count()} items.`);
+  for (const { password, ...u } of USERS) await db.user.create({ data: { ...u, passwordHash: await hashPassword(password) } });
+
+  console.log(`Seeded 2 branches, ${USERS.length} accounts, 7 categories, ${await db.menuItem.count()} items.`);
 }
 
 main().finally(() => db.$disconnect());

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
-import { bad, handle, readJson } from "../../../pos/_lib";
+import { assertBranchAccess, bad, handle, readJson } from "../../../pos/_lib";
 import { liveTotals, shiftReport } from "../../_report";
 
 export function POST(req: Request, ctx: RouteContext<"/api/shifts/[id]/close">) {
@@ -13,6 +13,7 @@ export function POST(req: Request, ctx: RouteContext<"/api/shifts/[id]/close">) 
 
     const shift = await db.shift.findUnique({ where: { id } });
     if (!shift) throw new OrderError("Shift not found", 404);
+    const user = await assertBranchAccess(shift.branchId);
     if (shift.status !== "open") throw new OrderError("Shift is already closed", 409);
 
     const t = await liveTotals(id);
@@ -28,10 +29,12 @@ export function POST(req: Request, ctx: RouteContext<"/api/shifts/[id]/close">) 
         orderCount: t.orderCount,
         expectedCash,
         actualCash,
+        closedBy: user.name,
         variance: actualCash - expectedCash,
         notes: typeof b.notes === "string" ? b.notes.trim().slice(0, 300) || null : null,
       },
     });
+    await db.auditLog.create({ data: { action: "shift_close", actor: user.username, branchId: shift.branchId, detail: `counted ${actualCash} fils, expected ${expectedCash}` } });
     return NextResponse.json(await shiftReport(id));
   });
 }
