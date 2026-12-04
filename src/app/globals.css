@@ -99,12 +99,12 @@ body {
 /* The identity's line-art doodles, as a faint paper texture. */
 .doodles,
 .doodles-light {
-  background-image: url("/images/brand/doodles.png");
+  background-image: url("/images/brand/doodles.webp");
   background-size: 700px auto;
   background-repeat: repeat;
 }
 .doodles-light {
-  background-image: url("/images/brand/doodles-light.png");
+  background-image: url("/images/brand/doodles-light.webp");
 }
 
 /* Horizontal gallery: hide the bar, keep it scrollable by touch, wheel and keys. */

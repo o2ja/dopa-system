@@ -22,8 +22,8 @@ export function Logo({ light = false, className = "" }: { light?: boolean; class
   const tone = light ? "light" : "dark";
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <Image src={`/images/brand/logo-mark-${tone}.png`} alt="" width={400} height={412} className="h-9 w-auto" priority />
-      <Image src={`/images/brand/wordmark-${tone}.png`} alt="Dopa" width={900} height={221} className="h-[1.15rem] w-auto" priority />
+      <Image src={`/images/brand/logo-mark-${tone}.png`} alt="" width={36} height={37} className="h-9 w-auto" priority />
+      <Image src={`/images/brand/wordmark-${tone}.png`} alt="Dopa" width={75} height={18} className="h-[1.15rem] w-auto" priority />
     </span>
   );
 }

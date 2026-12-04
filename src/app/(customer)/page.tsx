@@ -163,7 +163,7 @@ async function Home() {
             <div data-r className="relative mx-auto w-full max-w-md">
               <div className="relative aspect-square overflow-hidden rounded-full bg-cream-2">
                 <div aria-hidden className="doodles absolute inset-0 opacity-[0.08]" />
-                <Image src="/images/brand/logo-snacks-dark.png" alt="The Dopa logo: a coffee cup with a dopamine molecule" width={900} height={655} className="absolute inset-[16%] h-auto w-[68%] object-contain" />
+                <Image src="/images/brand/logo-snacks-dark.png" alt="The Dopa logo: a coffee cup with a dopamine molecule" width={900} height={655} sizes="(min-width: 768px) 305px, 68vw" className="absolute inset-[16%] h-auto w-[68%] object-contain" />
               </div>
             </div>
             <div>

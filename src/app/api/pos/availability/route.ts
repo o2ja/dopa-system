@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { menuChanged } from "@/components/customer/data";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
 import { bad, handle, readJson, requireBranch } from "../_lib";
@@ -14,6 +15,7 @@ export function POST(req: Request) {
       create: { branchId: branch.id, itemId: b.itemId, isAvailable: b.isAvailable },
       update: { isAvailable: b.isAvailable },
     });
+    menuChanged(); // sold-out state shows on the public menu
     return NextResponse.json({ ok: true });
   });
 }

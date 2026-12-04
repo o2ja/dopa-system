@@ -5,6 +5,7 @@ import { BranchFilter } from "@/components/admin/branch-filter";
 import { PageHeader } from "@/components/admin/ui";
 import { db } from "@/lib/db";
 import { formatJOD } from "@/lib/money";
+import { Till } from "../till";
 
 export const metadata: Metadata = { title: "Shifts & Z-reports" };
 
@@ -27,9 +28,10 @@ async function Shifts({ searchParams }: { searchParams: PageProps<"/admin/shifts
 
   return (
     <>
+      <Till />
       <div className="mb-6"><BranchFilter base="/admin/shifts" branches={branches} current={branchId} /></div>
       {!rows.length ? (
-        <p className="text-sm text-muted">No shifts yet. Cashiers open one from the POS.</p>
+        <p className="text-sm text-muted">No shifts yet. Open one above, or a cashier opens one from the POS.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-card">
           <table className="w-full min-w-[60rem] text-sm">
@@ -68,7 +70,7 @@ async function Shifts({ searchParams }: { searchParams: PageProps<"/admin/shifts
 export default function ShiftsPage(props: PageProps<"/admin/shifts">) {
   return (
     <>
-      <PageHeader title="Shifts & Z-reports" sub="Every shift per branch. Open shifts show live totals; closed shifts show the stored Z-report." />
+      <PageHeader title="Shifts & Z-reports" sub="Put someone on each branch's till, or hand it over mid-shift. Open shifts show live totals; closed shifts show the stored Z-report." />
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <Shifts searchParams={props.searchParams} />
       </Suspense>

@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import type { OrderStatus, OrderSource, PaymentMethod } from "@/types";
 import type { BranchDTO, CategoryDTO, ItemDTO, OrderDTO } from "./types";
@@ -15,7 +16,14 @@ const branchDTO = (b: BranchDTO): BranchDTO => ({
   tableCount: b.tableCount,
 });
 
+// Public menu + branch data is cached; every write that changes it (admin menu/branches, POS 86) calls menuChanged().
+const MENU_TAG = "menu";
+export const menuChanged = () => revalidateTag(MENU_TAG, { expire: 0 });
+
 export async function getBranches() {
+  "use cache";
+  cacheTag(MENU_TAG);
+  cacheLife("hours");
   const rows = await db.branch.findMany({ orderBy: { slug: "asc" } });
   return rows.map(branchDTO);
 }
@@ -49,6 +57,9 @@ const itemDTO = (
 });
 
 export async function getMenu(slug: string) {
+  "use cache";
+  cacheTag(MENU_TAG);
+  cacheLife("hours");
   const branch = await db.branch.findUnique({
     where: { slug },
     include: { availability: { where: { isAvailable: false } } },

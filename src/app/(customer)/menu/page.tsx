@@ -57,7 +57,7 @@ async function MenuContent({ searchParams }: Pick<PageProps<"/menu">, "searchPar
               </nav>
             )}
           </div>
-          <Image src="/images/brand/logo-mark-dark.png" alt="" width={400} height={412} className="hidden w-28 opacity-90 md:block" priority />
+          <Image src="/images/brand/logo-mark-dark.png" alt="" width={112} height={115} className="hidden w-28 opacity-90 md:block" priority />
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 md:px-8">

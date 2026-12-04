@@ -62,7 +62,7 @@ export function HeroCups() {
             <textPath href="#ring" textLength="236" lengthAdjust="spacing">{RING}</textPath>
           </text>
         </svg>
-        <Image src="/images/brand/logo-mark-dark.png" alt="" width={400} height={412} className="w-10 md:w-11" />
+        <Image src="/images/brand/logo-mark-dark.png" alt="" width={44} height={45} className="w-10 md:w-11" />
       </div>
     </div>
   );

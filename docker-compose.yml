@@ -36,7 +36,9 @@ services:
       - "${WEB_PORT:-3000}:3000"
     volumes:
       - dopa-uploads:/app/public/uploads
+      - dopa-next-cache:/app/.next/cache # optimized images survive redeploys (no cold re-encode for the first visitors)
 
 volumes:
   dopa-pgdata:
   dopa-uploads:
+  dopa-next-cache:
