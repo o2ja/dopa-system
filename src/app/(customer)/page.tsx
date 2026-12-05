@@ -6,11 +6,11 @@ import { Suspense } from "react";
 import { PHONE, PHONE_LABEL, placeOf, StatusBadge } from "@/components/customer/Brand";
 import { CategoryIndex, type CategoryCard } from "@/components/customer/CategoryIndex";
 import { getBranches, getMenu } from "@/components/customer/data";
-import { HeroMolecule } from "@/components/customer/HeroMolecule";
+import { HeroDots } from "@/components/customer/HeroDots";
+import { HeroDrink } from "@/components/customer/HeroDrink";
 import { hoursLabel } from "@/components/customer/hours";
 import { HouseSeries } from "@/components/customer/HouseSeries";
 import { LandingMotion } from "@/components/customer/LandingMotion";
-import { SignaturePicks } from "@/components/customer/SignaturePicks";
 import { SiteFooter } from "@/components/customer/SiteFooter";
 import { SiteNav } from "@/components/customer/SiteNav";
 import type { CategoryDTO } from "@/components/customer/types";
@@ -40,23 +40,6 @@ const blurbs: [RegExp, string][] = [
 ];
 const blurb = (name: string) => blurbs.find(([re]) => re.test(name))?.[1] ?? "Made fresh to order.";
 
-// The six on the home page: one per corner of the kitchen and bar, each with a house photograph.
-const FEATURED: [RegExp, RegExp][] = [
-  [/^boxes$/i, /^dopa box/i], [/^pizza$/i, /^margherita/i], [/^iced drinks$/i, /^iced spanish latte/i],
-  [/^smoothies$/i, /^mango and passion/i], [/^manakeesh$/i, /^za.?atar with cheese/i], [/^mojito$/i, /^dopa$/i],
-];
-
-/** The featured six when they are on the menu and available, topped up with popular items, then one per category. */
-function signaturePicks(categories: CategoryDTO[]) {
-  const all = categories.flatMap((c) => c.items.filter((i) => i.available).map((i) => ({ ...i, category: c.name })));
-  const picks: typeof all = [];
-  const add = (i: (typeof all)[number] | undefined) => i && picks.length < 6 && !picks.some((p) => p.id === i.id) && picks.push(i);
-  for (const [c, n] of FEATURED) add(all.find((i) => c.test(i.category) && n.test(i.name)));
-  all.filter((i) => i.isPopular).forEach(add);
-  for (const c of categories) add(all.find((i) => i.category === c.name));
-  return picks;
-}
-
 // One line per main section (coffee, cold bar, kitchen, pizza...), not just the first drink categories.
 const GATEWAY = [/hot drinks|coffee/i, /iced|cold/i, /smoothie/i, /^mojito$/i, /boxes/i, /pizza/i, /manakeesh/i, /pasta/i];
 function gatewayCategories(categories: CategoryDTO[]): CategoryCard[] {
@@ -80,61 +63,50 @@ async function Home() {
   const branches = await getBranches();
   const menu = branches[0] ? await getMenu(branches[0].slug) : null;
   const categories = menu?.categories ?? [];
-  const picks = signaturePicks(categories);
   const gateway = gatewayCategories(categories);
-  const itemCount = categories.reduce((n, c) => n + c.items.length, 0);
 
   return (
     <LandingMotion>
       <SiteNav branch={menu?.branch ?? null} />
 
       <main className="flex-1">
-        {/* Hero: editorial type on paper; dopamine, the molecule in the logo, in 3D in its own column */}
-        <section className={`${frame} grid pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
-          {/* contents on phones so the branch card can drop below the cup and the first screen shows a picture */}
-          <div className="contents lg:block">
-            <h1 data-hero className="max-w-[12ch] font-display text-[clamp(3rem,1.6rem+4.4vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] text-espresso">
-              Your daily dose of good.
-            </h1>
-            <p data-hero className="mt-7 max-w-md text-lg leading-relaxed">
-              Specialty coffee, a cold bar, loaded boxes and stone-baked pizza, at two corners of the University of Jordan. Order ahead and it&rsquo;s ready when you walk in.
-            </p>
-            <div data-hero className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href="/menu" className={primary}>See the menu <ArrowRight className="size-4" /></Link>
-              {menu && <Link href={`/b/${menu.branch.slug}`} className={ghost}>Order for pickup</Link>}
-            </div>
-            <ul data-hero aria-label="Branches" className="order-last mt-12 grid max-w-lg gap-x-8 gap-y-4 bg-cream-2 p-6 sm:grid-cols-2">
-              {branches.map((b) => (
-                <li key={b.id}>
-                  <Link href={`/b/${b.slug}`} className="group flex flex-col gap-0.5">
-                    <span className="font-semibold underline-offset-4 group-hover:underline">{placeOf(b).title}</span>
-                    <StatusBadge open={b.isOpen} />
-                  </Link>
+        {/* Hero: editorial type on paper over a field of navy dots; one cut-out iced drink floating in its own column, never under the text */}
+        <section className="relative isolate overflow-hidden">
+          <HeroDots />
+          <div className={`${frame} grid pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
+            {/* contents on phones so the branch card can drop below the photo and the first screen shows a picture */}
+            <div className="contents lg:block">
+              <h1 data-hero className="max-w-[12ch] font-display text-[clamp(3rem,1.6rem+4.4vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] text-espresso">
+                Your daily dose of good.
+              </h1>
+              <p data-hero className="mt-7 max-w-md text-lg leading-relaxed">
+                Specialty coffee, a cold bar, loaded boxes and stone-baked pizza, at two corners of the University of Jordan. Order ahead and it&rsquo;s ready when you walk in.
+              </p>
+              <div data-hero className="mt-9 flex flex-wrap items-center gap-3">
+                <Link href="/menu" className={primary}>See the menu <ArrowRight className="size-4" /></Link>
+                {menu && <Link href={`/b/${menu.branch.slug}`} className={ghost}>Order for pickup</Link>}
+              </div>
+              <ul data-hero aria-label="Branches" className="order-last mt-12 grid max-w-lg gap-x-8 gap-y-4 bg-cream-2 p-6 sm:grid-cols-2">
+                {branches.map((b) => (
+                  <li key={b.id}>
+                    <Link href={`/b/${b.slug}`} className="group flex flex-col gap-0.5">
+                      <span className="font-semibold underline-offset-4 group-hover:underline">{placeOf(b).title}</span>
+                      <StatusBadge open={b.isOpen} />
+                    </Link>
+                  </li>
+                ))}
+                <li className="sm:col-span-2">
+                  <a href={`tel:${PHONE}`} className="tabular inline-flex min-h-11 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"><Phone className="size-4" />{PHONE_LABEL}</a>
                 </li>
-              ))}
-              <li className="sm:col-span-2">
-                <a href={`tel:${PHONE}`} className="tabular inline-flex min-h-11 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"><Phone className="size-4" />{PHONE_LABEL}</a>
-              </li>
-            </ul>
-          </div>
-          <div data-hero className="mt-10 lg:mt-0">
-            <HeroMolecule />
+              </ul>
+            </div>
+            <div data-hero className="mt-10 lg:mt-0">
+              <HeroDrink />
+            </div>
           </div>
         </section>
 
         <HouseSeries />
-
-        {picks.length > 0 && menu && (
-          <section aria-labelledby="picks-h" data-reveal className="py-20 lg:py-28">
-            <div className={frame}>
-              <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
-                <h2 id="picks-h" data-r className={h2}>What the regulars order</h2>
-                <Link data-r href="/menu" className="inline-flex min-h-11 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline">The full menu, {itemCount} items <ArrowRight className="size-4" /></Link>
-              </div>
-              <SignaturePicks branch={menu.branch} picks={picks} />
-            </div>
-          </section>
-        )}
 
         {gateway.length > 0 && (
           <section aria-labelledby="cats-h" data-reveal className="bg-navy py-20 text-cream lg:py-28">

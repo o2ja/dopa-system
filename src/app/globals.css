@@ -71,6 +71,14 @@ body {
   --color-navy-2: #1b2a4a;
 }
 
+/* Storefront hero drink: a slow float, its ground shadow tightening as the cup rises. */
+@keyframes hero-float {
+  50% { transform: translateY(-12px); }
+}
+@keyframes hero-shadow {
+  50% { transform: scaleX(0.82); opacity: 0.6; }
+}
+
 /* Public site: cart badge bump. */
 @keyframes bump {
   40% { transform: scale(1.35); }

@@ -6,7 +6,7 @@ import { hoursLabel } from "./hours";
 import type { BranchDTO } from "./types";
 
 const explore = [["/menu", "Menu"], ["/#story", "Our story"], ["/#visit", "Visit"], ["/careers", "Careers"]];
-const link = "inline-flex min-h-10 items-center text-cream/80 transition-colors hover:text-cream focus-visible:outline-2 focus-visible:outline-cream";
+const link = "inline-flex min-h-11 min-w-11 items-center text-cream/80 transition-colors hover:text-cream focus-visible:outline-2 focus-visible:outline-cream";
 
 /** The close: an invitation, the branches and links, then the name cropped by the bottom edge. */
 export function SiteFooter({ branches = [] }: { branches?: BranchDTO[] }) {
@@ -27,7 +27,7 @@ export function SiteFooter({ branches = [] }: { branches?: BranchDTO[] }) {
               <p className="tabular text-cream/75">{hoursLabel(b.hours)}</p>
             </div>
           ))}
-          <a href={`tel:${PHONE}`} className="tabular inline-flex min-h-10 items-center font-semibold text-cream underline-offset-4 hover:underline">{PHONE_LABEL}</a>
+          <a href={`tel:${PHONE}`} className="tabular inline-flex min-h-11 items-center font-semibold text-cream underline-offset-4 hover:underline">{PHONE_LABEL}</a>
         </div>
         <nav aria-label="Footer">
           <ul>
