@@ -31,7 +31,7 @@ export function LandingMotion({ children, className = "" }: { children: ReactNod
             y: 32,
             autoAlpha: 0,
             duration: 0.9,
-            stagger: 0.12,
+            stagger: 0.08,
             ease: "power3.out",
             scrollTrigger: { trigger: group, start: "top 82%", once: true },
           });
