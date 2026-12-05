@@ -201,6 +201,19 @@ function receipt(doc, p) {
   doc.text("Thank you for visiting Dopa", { size: 28, bold: true });
 }
 
+/** End-of-shift Z-report: `p.lines` are [label, value] rows, already formatted by the POS. */
+function zReport(doc, p) {
+  doc.text(p.title || "Z-REPORT", { size: 44, bold: true });
+  if (p.branchName) doc.text(p.branchName, { size: 24 });
+  doc.text(date(p.createdAt), { size: 24 });
+  doc.gap();
+  for (const [k, v] of p.lines ?? []) doc.tableRow([316, 260], [String(k), String(v)], { size: 26 });
+  if (p.notes) {
+    doc.gap();
+    doc.text(`Notes: ${p.notes}`, { size: 24 });
+  }
+}
+
 const INIT = Buffer.from([0x1b, 0x40]);
 const FEED_CUT = Buffer.from([0x1b, 0x64, 4, 0x1d, 0x56, 66, 0]);
 export const DRAWER_KICK = Buffer.from([0x1b, 0x70, 0, 25, 250]); // ESC p: RJ11 pin 2, 50ms on, 500ms off
@@ -212,7 +225,7 @@ export const DRAWER_KICK = Buffer.from([0x1b, 0x70, 0, 25, 250]); // ESC p: RJ11
 export function renderJob(job) {
   if (job.jobType === "open_drawer") return { bytes: Buffer.concat([INIT, DRAWER_KICK]), text: "[cash drawer opens]\n" };
   const doc = page();
-  (job.jobType === "receipt" ? receipt : ticket)(doc, job.payload ?? {});
+  ({ receipt, z_report: zReport }[job.jobType] ?? ticket)(doc, job.payload ?? {});
   const canvas = doc.render();
   return {
     bytes: Buffer.concat([INIT, raster(canvas), FEED_CUT, ...(job.openCashDrawer ? [DRAWER_KICK] : [])]),

@@ -178,6 +178,7 @@ model Shift {
   cashSales    Int       @default(0) // filled on close (Z-Report)
   cliqSales    Int       @default(0)
   cardSales    Int       @default(0)
+  discountTotal Int      @default(0) // fils taken off by discounts; gross = cash + cliq + card + this
   pettyTotal   Int       @default(0)
   orderCount   Int       @default(0)
   expectedCash Int?

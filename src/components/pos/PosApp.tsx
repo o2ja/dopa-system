@@ -447,6 +447,7 @@ export default function PosApp({
         <ShiftModal
           shiftId={shift.id}
           onClose={() => setOverlay(null)}
+          onSignOut={signOut}
           onClosed={() => {
             setOverlay(null);
             setShift(null);

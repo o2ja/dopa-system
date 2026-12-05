@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 
-const DAY = 86_400_000;
-const AMMAN_OFFSET = 3 * 3_600_000; // Jordan is UTC+3 year-round
+export const DAY = 86_400_000;
+export const AMMAN_OFFSET = 3 * 3_600_000; // Jordan is UTC+3 year-round
 
 export type Range = "today" | "7d";
 
 /** Start (UTC instant) of the Amman calendar day that contains `t`. */
-const dayStart = (t: number) => Math.floor((t + AMMAN_OFFSET) / DAY) * DAY - AMMAN_OFFSET;
+export const dayStart = (t: number) => Math.floor((t + AMMAN_OFFSET) / DAY) * DAY - AMMAN_OFFSET;
 const ammanHour = (t: Date) => new Date(t.getTime() + AMMAN_OFFSET).getUTCHours();
 
 const dayLabel = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
