@@ -53,3 +53,6 @@ next-env.d.ts
 .taste-skill/
 # raw source photos (the chosen ones are copied to public/images/house)
 public/pics/
+
+# print-bridge USB package for the shop PC (built locally, never committed)
+/dopa-print-bridge.zip

@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { ArrowLeft, Phone, Plus, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { cartCount, cartTotal, useCart, useCartLines, useHydrated } from "@/store/cart";
-import { placeOf, StatusBadge } from "./Brand";
+import { PHONE, PHONE_LABEL, placeOf, StatusBadge } from "./Brand";
 import { photoFor } from "./showcase";
 import { CartColumn, CartDrawer } from "./CartDrawer";
 import { hoursLabel } from "./hours";
@@ -158,6 +158,10 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
               <span className="tabular">{hoursLabel(branch.hours)}</span>
             </p>
           </div>
+          <a href={`tel:${PHONE}`} aria-label={`Call Dopa, ${PHONE_LABEL}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-3 font-semibold transition-[background-color,transform] hover:bg-paper-2 active:scale-95">
+            <Phone className="size-4" />
+            <span className="tabular hidden sm:inline">{PHONE_LABEL}</span>
+          </a>
         </div>
         <nav aria-label="Menu categories" className="mx-auto max-w-7xl">
           <div className="scroll-thin flex gap-1 overflow-x-auto px-2 md:px-6">
