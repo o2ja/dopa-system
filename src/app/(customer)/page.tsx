@@ -20,7 +20,7 @@ const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full
 const primary = `${btn} bg-navy text-cream hover:bg-navy-2`;
 const ghost = `${btn} bg-cream-2 text-espresso-2 hover:bg-stone`;
 const frame = "mx-auto w-full max-w-7xl px-4 md:px-8";
-const h2 = "font-display text-[clamp(2.5rem,1.4rem+4vw,5rem)] font-extrabold leading-[0.92] tracking-[-0.045em]";
+const h2 = "font-display text-[clamp(2.25rem,1.5rem+2.4vw,3.75rem)] font-extrabold leading-[0.98] tracking-[-0.04em]";
 
 const blurbs: [RegExp, string, string | null][] = [
   [/iced|cold/i, "Built over clear ice.", shotSrc("iced-latte", true)],
@@ -91,45 +91,42 @@ async function Home() {
       <SiteNav branch={menu?.branch ?? null} />
 
       <main className="flex-1">
-        {/* Hero: the name as the monument; its O is the cup, in 3D */}
-        <section className="relative flex min-h-[calc(100svh-4.25rem)] flex-col justify-between gap-10 overflow-hidden pt-8 md:pt-12">
-          <div className={`${frame} grid gap-10 md:grid-cols-[1fr_auto] md:items-start`}>
-            <div className="max-w-xl">
-              <p data-hero className="font-display text-[clamp(2rem,1.3rem+2.6vw,3.25rem)] leading-[0.98] font-extrabold tracking-[-0.04em] text-espresso">Your daily dose of good.</p>
-              <p data-hero className="mt-5 max-w-md text-lg leading-relaxed">
-                Specialty coffee, a cold bar, loaded boxes and stone-baked pizza, at two corners of the University of Jordan. Order ahead and it&rsquo;s ready when you walk in.
-              </p>
-              <div data-hero className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/menu" className={primary}>See the menu <ArrowRight className="size-4" /></Link>
-                {menu && <Link href={`/b/${menu.branch.slug}`} className={ghost}>Order for pickup</Link>}
-              </div>
+        {/* Hero: editorial type on paper, the house cup in 3D beside it */}
+        <section className={`${frame} grid gap-12 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
+          <div>
+            <h1 data-hero className="max-w-[12ch] font-display text-[clamp(3rem,1.6rem+4.4vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] text-espresso">
+              Your daily dose of good.
+            </h1>
+            <p data-hero className="mt-7 max-w-md text-lg leading-relaxed">
+              Specialty coffee, a cold bar, loaded boxes and stone-baked pizza, at two corners of the University of Jordan. Order ahead and it&rsquo;s ready when you walk in.
+            </p>
+            <div data-hero className="mt-9 flex flex-wrap items-center gap-3">
+              <Link href="/menu" className={primary}>See the menu <ArrowRight className="size-4" /></Link>
+              {menu && <Link href={`/b/${menu.branch.slug}`} className={ghost}>Order for pickup</Link>}
             </div>
-            <ul data-hero aria-label="Branches" className="hidden space-y-4 md:block md:pt-2 md:text-right">
+            <ul data-hero aria-label="Branches" className="mt-12 grid max-w-lg gap-x-8 gap-y-4 bg-cream-2 p-6 sm:grid-cols-2">
               {branches.map((b) => (
                 <li key={b.id}>
-                  <Link href={`/b/${b.slug}`} className="group inline-flex flex-col md:items-end">
+                  <Link href={`/b/${b.slug}`} className="group flex flex-col gap-0.5">
                     <span className="font-semibold underline-offset-4 group-hover:underline">{placeOf(b).title}</span>
                     <StatusBadge open={b.isOpen} />
                   </Link>
                 </li>
               ))}
-              <li><a href={`tel:${PHONE}`} className="tabular inline-flex min-h-11 items-center gap-2 font-semibold text-navy"><Phone className="size-4" />{PHONE_LABEL}</a></li>
+              <li className="sm:col-span-2">
+                <a href={`tel:${PHONE}`} className="tabular inline-flex min-h-11 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"><Phone className="size-4" />{PHONE_LABEL}</a>
+              </li>
             </ul>
           </div>
-
-          <h1 className="flex items-end justify-center px-2 font-display mt-auto text-[34vw] md:text-[min(28vw,24rem)] leading-[0.8] font-black tracking-[-0.065em] text-espresso">
-            <span className="sr-only">Dopa coffee corner</span>
-            <span aria-hidden data-hero-letter className="inline-block">D</span>
-            <span aria-hidden data-hero-letter className="inline-flex self-end"><HeroCup /></span>
-            <span aria-hidden data-hero-letter className="inline-block">P</span>
-            <span aria-hidden data-hero-letter className="inline-block">A</span>
-          </h1>
+          <div data-hero>
+            <HeroCup />
+          </div>
         </section>
 
         <HouseSeries />
 
         {picks.length > 0 && menu && (
-          <section aria-labelledby="picks-h" data-reveal className="py-24 lg:py-36">
+          <section aria-labelledby="picks-h" data-reveal className="py-20 lg:py-28">
             <div className={frame}>
               <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
                 <h2 id="picks-h" data-r className={h2}>What the regulars order</h2>
@@ -141,7 +138,7 @@ async function Home() {
         )}
 
         {gateway.length > 0 && (
-          <section aria-labelledby="cats-h" data-reveal className="bg-navy py-24 text-cream lg:py-36">
+          <section aria-labelledby="cats-h" data-reveal className="bg-navy py-20 text-cream lg:py-28">
             <div className={frame}>
               <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
                 <h2 id="cats-h" data-r className={h2}>Pick your corner of the menu</h2>
@@ -153,17 +150,17 @@ async function Home() {
         )}
 
         {/* Why Dopa */}
-        <section id="story" aria-labelledby="story-h" data-reveal className="scroll-mt-20 py-24 lg:py-36">
-          <div className={`${frame} grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-24`}>
-            <figure data-r className="mx-auto w-full max-w-md">
-              <Image src="/images/brand/logo-dark.png" alt="The Dopa logo: a coffee cup carrying a dopamine molecule, over the word DOPA" width={900} height={839} sizes="(min-width: 768px) 448px, 90vw" className="h-auto w-full" />
+        <section id="story" aria-labelledby="story-h" data-reveal className="scroll-mt-20 py-20 lg:py-28">
+          <div className={`${frame} grid gap-14 lg:grid-cols-[0.6fr_1.4fr] lg:items-center lg:gap-24`}>
+            <figure data-r className="order-last mx-auto w-full max-w-[18rem] lg:order-first lg:mx-0">
+              <Image src="/images/brand/logo-dark.png" alt="The Dopa logo: a coffee cup carrying a dopamine molecule, over the word DOPA" width={900} height={839} sizes="288px" className="h-auto w-full" />
               <figcaption className="mt-6 flex justify-between gap-4 text-espresso/80">
                 <span>Dopamine</span>
                 <span className="tabular">C<sub>8</sub>H<sub>11</sub>NO<sub>2</sub></span>
               </figcaption>
             </figure>
             <div>
-              <h2 id="story-h" data-r className={h2}>Short for dopamine.</h2>
+              <h2 id="story-h" data-r className={h2}>Short for dopamine. Long on care.</h2>
               <div data-r className="mt-8 space-y-5 text-lg leading-relaxed">
                 <p>Dopamine is the small molecule your brain sends out when something is genuinely good. We drew it into our cup and tucked it inside the O, because that is the whole idea.</p>
                 <p>Every espresso is pulled fresh. The kitchen cooks to order, from manakeesh at breakfast to loaded boxes, pasta and pizza that leaves the oven when you arrive.</p>
@@ -184,7 +181,7 @@ async function Home() {
               <article key={b.id} data-r className={i % 2 ? "bg-stone" : "bg-cream-2"}>
                 <div className={`${frame} grid gap-6 py-10 md:grid-cols-[1.2fr_1fr] md:items-end md:py-14`}>
                   <div>
-                    <h3 className="font-display text-[clamp(2.25rem,1.2rem+3.8vw,4.75rem)] leading-[0.92] font-extrabold tracking-[-0.045em]">{place.title}</h3>
+                    <h3 className="font-display text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1] font-extrabold tracking-[-0.035em]">{place.title}</h3>
                     <p className="mt-4 max-w-lg text-lg leading-relaxed">{place.line}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-4 md:justify-end">
@@ -200,8 +197,8 @@ async function Home() {
           })}
           <a data-r href={`tel:${PHONE}`} className="group block bg-navy text-cream">
             <span className={`${frame} flex flex-wrap items-center justify-between gap-4 py-10 md:py-14`}>
-              <span className="tabular font-display text-[clamp(2.25rem,1.2rem+3.8vw,4.75rem)] leading-[0.92] font-extrabold tracking-[-0.045em]">{PHONE_LABEL}</span>
-              <span className="inline-flex size-16 items-center justify-center rounded-full bg-cream text-navy transition-transform duration-300 motion-safe:group-hover:rotate-[-12deg] motion-safe:group-hover:scale-105" aria-hidden><Phone className="size-6" /></span>
+              <span><span className="tabular font-display text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1] font-extrabold tracking-[-0.035em]">{PHONE_LABEL}</span></span>
+              <span className="inline-flex size-14 items-center justify-center rounded-full bg-cream text-navy transition-transform duration-300 motion-safe:group-hover:rotate-[-12deg] motion-safe:group-hover:scale-105" aria-hidden><Phone className="size-6" /></span>
               <span className="sr-only">Call Dopa</span>
             </span>
           </a>

@@ -52,9 +52,9 @@ export function CategoryIndex({ cards }: { cards: CategoryCard[] }) {
               onPointerEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
-              className="group grid items-baseline gap-x-8 gap-y-1 py-1 outline-none md:grid-cols-[1fr_minmax(14rem,22rem)]"
+              className="group grid items-baseline gap-x-8 gap-y-1 py-3 outline-none md:grid-cols-[1fr_minmax(14rem,22rem)]"
             >
-              <span className={`font-display text-[clamp(2.75rem,0.6rem+8.6vw,8.25rem)] leading-[0.95] font-extrabold tracking-[-0.05em] lowercase transition-[color,transform] duration-300 group-focus-visible:underline motion-safe:group-hover:translate-x-3 ${active === i ? "text-stone" : "text-cream"}`}>
+              <span className={`font-display text-[clamp(2rem,1.2rem+2.8vw,3.75rem)] leading-[1.05] font-extrabold tracking-[-0.04em] transition-[color,transform] duration-300 group-focus-visible:underline motion-safe:group-hover:translate-x-3 ${active === i ? "text-stone" : "text-cream"}`}>
                 {c.name}
               </span>
               <span className="pb-2 text-base text-cream/75 md:text-right">
@@ -68,12 +68,12 @@ export function CategoryIndex({ cards }: { cards: CategoryCard[] }) {
       <div aria-hidden data-float className="pointer-events-none absolute top-0 left-0 z-10 hidden md:block">
         <div className={`-translate-x-1/2 -translate-y-1/2 transition-[opacity,scale] duration-300 ${pic ? "scale-100 opacity-100" : "invisible scale-75 opacity-0"}`}>
           {cards.map((c, i) => c.picture && (
-            <div key={c.id} className={`absolute top-0 left-0 size-60 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${active === i ? "opacity-100" : "opacity-0"}`}>
+            <div key={c.id} className={`absolute top-0 left-0 size-48 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${active === i ? "opacity-100" : "opacity-0"}`}>
               <Image
                 src={c.picture}
                 alt=""
                 fill
-                sizes="240px"
+                sizes="192px"
                 className={isCutout(c.picture) ? "object-contain drop-shadow-[0_24px_28px_rgb(5_10_20/0.45)]" : "rounded-full object-cover"}
               />
             </div>

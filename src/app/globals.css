@@ -67,7 +67,7 @@ body {
 @theme {
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
-  --color-navy: #13203a;
+  --color-navy: #0f1a2e;
   --color-navy-2: #1b2a4a;
 }
 
@@ -81,8 +81,8 @@ body {
   --color-cream: #f8f2e8;
   --color-cream-2: #eee3d1;
   --color-stone: #e2d3bb;
-  --color-espresso: #4a2816;
-  --color-espresso-2: #2e1a0f;
+  --color-espresso: #382015;
+  --color-espresso-2: #2b1810;
   --color-charcoal: #21160f;
 }
 

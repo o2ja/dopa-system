@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-const C = { cream: "#f8f2e8", stone: "#e2d3bb", espresso: "#4a2816", deep: "#2e1a0f", navy: "#13203a", navy2: "#1b2a4a" };
+const C = { cream: "#f8f2e8", stone: "#e2d3bb", espresso: "#382015", deep: "#2b1810", navy: "#0f1a2e" };
 
 // Cup proportions (world units): a 12 oz takeaway cup.
 const H = 2.4, R_TOP = 0.95, R_BOT = 0.68;
@@ -62,54 +62,12 @@ function Cup() {
         <meshStandardMaterial color={C.cream} roughness={0.5} />
       </mesh>
       <mesh geometry={lid} position={[0, H / 2 - 0.02, 0]}>
-        <meshStandardMaterial color="#6b3d22" roughness={0.42} />
+        <meshStandardMaterial color="#5a3420" roughness={0.42} />
       </mesh>
       <mesh position={[0.5, H / 2 + 0.29, 0]} rotation={[0, 0, -0.18]}>
         <capsuleGeometry args={[0.05, 0.16, 6, 16]} />
         <meshStandardMaterial color={C.deep} roughness={0.5} />
       </mesh>
-    </group>
-  );
-}
-
-// Dopamine: a benzene ring with two OH groups (3,4) and an ethylamine tail (1), like the molecule in the logo.
-const ATOMS: [number, number, number, "c" | "o" | "n"][] = [
-  ...Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3 + Math.PI / 6; return [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0, "c"] as [number, number, number, "c"]; }),
-  [0.0, 1.0, 0, "o"], [-0.87, 0.5, 0, "o"],
-  [0.87, -0.5, 0.05, "c"], [1.3, -1.25, -0.05, "c"], [2.15, -1.25, 0.05, "n"],
-];
-const BONDS: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [2, 7], [5, 8], [8, 9], [9, 10]];
-const ATOM_LOOK = { c: { r: 0.15, color: C.stone }, o: { r: 0.2, color: C.navy2 }, n: { r: 0.22, color: C.espresso } };
-
-function Molecule(props: { position: [number, number, number]; scale: number }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((s, dt) => {
-    if (!ref.current) return;
-    ref.current.rotation.y += dt * 0.35;
-    ref.current.rotation.z = Math.sin(s.clock.elapsedTime * 0.6) * 0.15;
-    ref.current.position.y = props.position[1] + Math.sin(s.clock.elapsedTime * 0.9) * 0.08;
-  });
-  const bonds = useMemo(() => BONDS.map(([a, b]) => {
-    const A = new THREE.Vector3(...ATOMS[a].slice(0, 3) as [number, number, number]);
-    const B = new THREE.Vector3(...ATOMS[b].slice(0, 3) as [number, number, number]);
-    const mid = A.clone().add(B).multiplyScalar(0.5);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
-    return { mid, q, len: A.distanceTo(B) };
-  }), []);
-  return (
-    <group ref={ref} position={props.position} scale={props.scale}>
-      {ATOMS.map(([x, y, z, k], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <sphereGeometry args={[ATOM_LOOK[k].r, 32, 32]} />
-          <meshStandardMaterial color={ATOM_LOOK[k].color} roughness={0.3} />
-        </mesh>
-      ))}
-      {bonds.map((b, i) => (
-        <mesh key={i} position={b.mid} quaternion={b.q}>
-          <cylinderGeometry args={[0.045, 0.045, b.len, 12]} />
-          <meshStandardMaterial color={C.espresso} roughness={0.5} />
-        </mesh>
-      ))}
     </group>
   );
 }
@@ -150,16 +108,16 @@ function Rig({ still, onReady }: { still: boolean; onReady: () => void }) {
     if (!g) return;
     const sp = spin.current;
     if (!sp.drag) {
-      if (!still) g.rotation.y += sp.v + dt * 0.25;
+      if (!still) g.rotation.y += sp.v + dt * 0.16;
       else g.rotation.y += sp.v;
       sp.v *= 0.94;
       if (still && Math.abs(sp.v) > 0.0005) invalidate();
     }
     if (!still) {
       // lean toward the pointer, eased
-      g.rotation.x += (s.pointer.y * -0.18 - g.rotation.x) * 0.06;
-      g.rotation.z += (s.pointer.x * -0.12 - g.rotation.z) * 0.06;
-      g.position.y = Math.sin(s.clock.elapsedTime * 0.8) * 0.06;
+      g.rotation.x += (s.pointer.y * -0.1 - g.rotation.x) * 0.05;
+      g.rotation.z += (s.pointer.x * -0.07 - g.rotation.z) * 0.05;
+      g.position.y = Math.sin(s.clock.elapsedTime * 0.7) * 0.035;
     }
   });
 
@@ -168,7 +126,11 @@ function Rig({ still, onReady }: { still: boolean; onReady: () => void }) {
       <group ref={cup} rotation={[0.08, -Math.PI / 2 + 0.35, 0]}>
         <Cup />
       </group>
-      <Molecule position={[1.55, 0.95, 0.3]} scale={0.42} />
+      {/* soft contact shadow on the paper */}
+      <mesh position={[0, -H / 2 - 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.9, 48]} />
+        <meshBasicMaterial color={C.deep} transparent opacity={0.09} depthWrite={false} />
+      </mesh>
     </>
   );
 }
@@ -180,16 +142,16 @@ export default function CupScene({ onReady }: { onReady: () => void }) {
       flat
       frameloop={still ? "demand" : "always"}
       dpr={[1, 1.75]}
-      camera={{ position: [0, 0.5, 6.2], fov: 32 }}
+      camera={{ position: [0, 1, 7.6], fov: 30 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       style={{ touchAction: "pan-y", cursor: "grab" }}
       aria-hidden
     >
       <ambientLight intensity={0.55} color="#fff4e6" />
-      <hemisphereLight args={["#fff6ea", "#1b2a4a", 0.55]} />
+      <hemisphereLight args={["#fff6ea", "#0f1a2e", 0.5]} />
       <directionalLight position={[3, 4, 5]} intensity={1.6} color="#fff1dc" />
       <directionalLight position={[-4, 1.5, -3]} intensity={1.1} color="#9fb4dc" />
-      <group position={[-0.25, -0.15, 0]}>
+      <group position={[0, -0.1, 0]}>
         <Rig still={still} onReady={onReady} />
       </group>
     </Canvas>
