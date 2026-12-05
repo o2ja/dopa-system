@@ -81,7 +81,7 @@ function CartTotal({ lines, checkoutHref, canOrder }: Omit<CartProps, "slug">) {
     <div>
       <div className="mb-4 flex items-baseline justify-between">
         <span className="text-muted">Total</span>
-        <span className="tabular font-display text-3xl font-medium tracking-tight">{formatJOD(cartTotal(lines))}</span>
+        <span className="tabular font-display text-3xl font-extrabold tracking-tight">{formatJOD(cartTotal(lines))}</span>
       </div>
       {canOrder ? (
         <Link href={checkoutHref} className="flex h-14 items-center justify-center gap-2 rounded-full bg-ink font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-[0.98]">
@@ -101,7 +101,7 @@ export function CartColumn(props: CartProps) {
   return (
     <section aria-labelledby="cart-h" className="flex max-h-[calc(100dvh-9.5rem)] flex-col rounded-card border border-line bg-card">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-6 py-5">
-        <h2 id="cart-h" data-cart-target className="font-display text-2xl font-medium tracking-tight">Your order</h2>
+        <h2 id="cart-h" data-cart-target className="font-display text-2xl font-extrabold tracking-tight">Your order</h2>
         {count > 0 && <span data-count className="tabular inline-block text-sm text-muted">{count} {count === 1 ? "item" : "items"}</span>}
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6">

@@ -1,75 +1,84 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { shotSrc, type ShotSlug } from "./showcase";
+import { useRef, useState } from "react";
+import { gsap, useGSAP } from "./motion";
+import { isCutout } from "./showcase";
 
 export interface CategoryCard {
   id: string;
   name: string;
   count: number;
   blurb: string;
-  shot: ShotSlug | null;
+  picture: string | null;
 }
 
 /**
- * Editorial index of menu sections. Hover or focus a row and the preview panel swaps to that section;
- * drink sections show a house shot, kitchen sections the identity's line-art on espresso.
+ * The menu as a poster on a navy field: one section per line, set huge, its count and line at the right.
+ * On a mouse, the section's dish follows the pointer while you are on its line.
  */
 export function CategoryIndex({ cards }: { cards: CategoryCard[] }) {
-  const [active, setActive] = useState(0);
-  const a = cards[active];
+  const root = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (pointer: fine)", () => {
+        const float = root.current!.querySelector<HTMLElement>("[data-float]")!;
+        const x = gsap.quickTo(float, "x", { duration: 0.55, ease: "power3.out" });
+        const y = gsap.quickTo(float, "y", { duration: 0.55, ease: "power3.out" });
+        const move = (e: PointerEvent) => {
+          const r = root.current!.getBoundingClientRect();
+          x(e.clientX - r.left);
+          y(e.clientY - r.top);
+        };
+        root.current!.addEventListener("pointermove", move);
+        return () => root.current?.removeEventListener("pointermove", move);
+      });
+    },
+    { scope: root },
+  );
+
+  const pic = active !== null ? cards[active]?.picture : null;
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_0.8fr] lg:gap-16">
-      <ul className="border-t border-cream/15">
+    <div ref={root} className="relative" onPointerLeave={() => setActive(null)}>
+      <ul>
         {cards.map((c, i) => (
-          <li key={c.id} data-r className="border-b border-cream/15">
+          <li key={c.id} data-r>
             <Link
               href={`/menu?category=${c.id}`}
-              onMouseEnter={() => setActive(i)}
+              onPointerEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
-              aria-describedby={`cat-blurb-${c.id}`}
-              className="group grid min-h-20 grid-cols-[2.5rem_1fr_auto] items-center gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream md:min-h-24"
+              onBlur={() => setActive(null)}
+              className="group grid items-baseline gap-x-8 gap-y-1 py-1 outline-none md:grid-cols-[1fr_minmax(14rem,22rem)]"
             >
-              <span className="tabular text-sm text-sand">{String(i + 1).padStart(2, "0")}</span>
-              <span>
-                <span className={`block font-display text-3xl font-medium tracking-tight transition-[color,transform] duration-300 md:text-4xl ${i === active ? "text-cream motion-safe:translate-x-2" : "text-cream/55"}`}>{c.name}</span>
-                <span id={`cat-blurb-${c.id}`} className="mt-1 block text-sm text-cream/55 lg:sr-only">{c.blurb}</span>
+              <span className={`font-display text-[clamp(2.75rem,0.6rem+8.6vw,8.25rem)] leading-[0.95] font-extrabold tracking-[-0.05em] lowercase transition-[color,transform] duration-300 group-focus-visible:underline motion-safe:group-hover:translate-x-3 ${active === i ? "text-stone" : "text-cream"}`}>
+                {c.name}
               </span>
-              <span className="flex items-center gap-3 text-sm text-cream/60">
-                <span className="tabular hidden sm:inline">{c.count} items</span>
-                <ArrowUpRight className={`size-5 transition-transform duration-300 ${i === active ? "text-cream motion-safe:-translate-y-0.5 motion-safe:translate-x-0.5" : ""}`} />
+              <span className="pb-2 text-base text-cream/75 md:text-right">
+                <span className="tabular font-semibold text-cream">{c.count} items</span> · {c.blurb}
               </span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <div aria-hidden className="relative hidden self-start lg:sticky lg:top-28 lg:block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-espresso">
-          {cards.map((c, i) => (
-            <div key={c.id} className={`absolute inset-0 transition-opacity duration-500 ${i === active ? "opacity-100" : "opacity-0"}`}>
-              {c.shot ? (
-                <Image src={shotSrc(c.shot)} alt="" fill sizes="40vw" className="object-cover" />
-              ) : (
-                <>
-                  <div className="doodles-light absolute inset-0 opacity-[0.16]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-espresso-2 via-espresso/40 to-transparent" />
-                  <Image src="/images/brand/logo-mark-light.png" alt="" width={112} height={115} className="absolute top-1/2 left-1/2 w-28 -translate-x-1/2 -translate-y-1/2 opacity-90" />
-                </>
-              )}
+      <div aria-hidden data-float className="pointer-events-none absolute top-0 left-0 z-10 hidden md:block">
+        <div className={`-translate-x-1/2 -translate-y-1/2 transition-[opacity,scale] duration-300 ${pic ? "scale-100 opacity-100" : "invisible scale-75 opacity-0"}`}>
+          {cards.map((c, i) => c.picture && (
+            <div key={c.id} className={`absolute top-0 left-0 size-60 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${active === i ? "opacity-100" : "opacity-0"}`}>
+              <Image
+                src={c.picture}
+                alt=""
+                fill
+                sizes="240px"
+                className={isCutout(c.picture) ? "object-contain drop-shadow-[0_24px_28px_rgb(5_10_20/0.45)]" : "rounded-full object-cover"}
+              />
             </div>
           ))}
         </div>
-        {a && (
-          <div className="mt-5">
-            <p className="font-display text-3xl font-medium text-cream">{a.name}</p>
-            <p className="mt-1 text-cream/65">{a.blurb}</p>
-          </div>
-        )}
       </div>
     </div>
   );

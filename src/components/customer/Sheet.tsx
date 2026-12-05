@@ -113,7 +113,7 @@ export function Sheet({
         }`}
       >
         <div className="flex items-start justify-between gap-4 ps-6 pe-4 pt-5 pb-4">
-          <h2 id={titleId} className="min-w-0 font-display text-2xl font-medium leading-tight tracking-tight">
+          <h2 id={titleId} className="min-w-0 font-display text-2xl font-extrabold leading-tight tracking-tight">
             {title}
           </h2>
           <button

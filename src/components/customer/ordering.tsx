@@ -42,7 +42,7 @@ export function AddButton({ item, onChoose }: { item: ItemDTO; onChoose: (i: Ite
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setDone(false), 1200);
       }}
-      className={`inline-flex min-h-11 min-w-24 items-center justify-center gap-1.5 rounded-full border ps-3 pe-4 text-sm font-semibold transition-[background-color,color,border-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-95 ${done ? "border-sage bg-sage text-paper" : "border-line hover:border-ink hover:bg-ink hover:text-paper"}`}
+      className={`inline-flex min-h-11 min-w-24 items-center justify-center gap-1.5 rounded-full border ps-3 pe-4 text-sm font-semibold transition-[background-color,color,border-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy active:scale-95 ${done ? "border-navy bg-navy text-cream" : "border-espresso/20 hover:border-navy hover:bg-navy hover:text-cream"}`}
     >
       {done ? <Check className="size-4" /> : <Plus className="size-4" />}
       <span aria-live="polite">{done ? "Added" : simple ? "Add" : "Options"}</span>

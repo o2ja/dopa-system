@@ -48,3 +48,8 @@ next-env.d.ts
 /print-bridge/.env
 /print-bridge/node_modules/
 /print-bridge/logs/
+
+# design inspector output
+.taste-skill/
+# raw source photos (optimised copies live in public/images/menu)
+public/pics/

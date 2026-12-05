@@ -26,7 +26,7 @@ export function CareersForm({ branches, defaultRole }: { branches: { slug: strin
     return (
       <div role="status" className="rounded-card border border-espresso/15 bg-card p-8 text-center md:p-12">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-espresso text-cream"><Check className="size-7" /></span>
-        <p className="mt-5 font-display text-3xl font-medium">Thank you, application received.</p>
+        <p className="mt-5 font-display text-3xl font-extrabold">Thank you, application received.</p>
         <p className="mx-auto mt-2 max-w-sm text-muted">The branch manager reads every one. If it is a fit, we will call you within a week.</p>
       </div>
     );

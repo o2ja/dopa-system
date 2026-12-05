@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { prefersReduced } from "./motion";
 import { AddButton, useOrdering } from "./ordering";
-import { photoFor } from "./showcase";
+import { isCutout, photoFor } from "./showcase";
 import { fromPrice, type BranchDTO, type CategoryDTO } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
@@ -92,24 +92,24 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
       {visible.map((c) => (
         <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-40 pt-12">
-          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight text-espresso-2">{c.name}{c.nameAr && <span lang="ar" className="font-sans text-lg font-normal text-ink-2">{c.nameAr}</span>}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
+          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-extrabold tracking-tight text-espresso-2">{c.name}{c.nameAr && <span lang="ar" className="font-sans text-lg font-normal text-ink-2">{c.nameAr}</span>}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {c.items.map((item) => {
               const { price, from } = fromPrice(item);
               const sold = !item.available;
               const sizes = item.variants.filter((v) => isSize(v.name));
               const meal = sizes.some((v) => /^meal/i.test(v.name));
-              const photo = photoFor(item);
+              const photo = photoFor(item, c.name);
               return (
-                <li key={item.id} className={`flex overflow-hidden rounded-card border border-espresso/10 bg-card transition-[border-color,transform,box-shadow] duration-300 motion-safe:hover:-translate-y-0.5 ${sold ? "opacity-60" : "hover:border-espresso/30 hover:shadow-lift"}`}>
+                <li key={item.id} className={`group flex overflow-hidden rounded-card border border-espresso/10 bg-card transition-[border-color,transform,box-shadow] duration-300 motion-safe:hover:-translate-y-0.5 ${sold ? "opacity-60" : "hover:border-espresso/30 hover:shadow-lift"}`}>
                   {photo && (
                     <div className="relative w-28 shrink-0 overflow-hidden bg-cream-2 sm:w-32">
-                      <Image src={photo} alt="" fill sizes="192px" className="scale-[1.5] object-cover object-[50%_56%]" />
+                      <Image src={photo} alt="" fill sizes="192px" className={isCutout(photo) ? "object-contain p-3 transition-transform duration-500 motion-safe:group-hover:scale-105" : "object-cover"} />
                     </div>
                   )}
                   <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex-1 p-5 pb-3">
-                    <h3 className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</h3>
+                    <h3 className="font-display text-xl font-extrabold leading-snug tracking-tight">{item.name}</h3>
                     {item.nameAr && <p lang="ar" className="text-sm text-muted">{item.nameAr}</p>}
                     {item.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
                     {sizes.length > 1 && (
