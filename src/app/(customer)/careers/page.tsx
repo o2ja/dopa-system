@@ -45,8 +45,7 @@ async function Careers({ searchParams }: Pick<PageProps<"/careers">, "searchPara
         <section className="relative overflow-hidden">
                     <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pt-12 pb-20 md:px-8 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:pt-20 lg:pb-28">
             <div>
-              <p data-hero className="mb-4 text-base font-semibold text-navy">Careers at Dopa</p>
-              <h1 data-hero-title className="max-w-[12ch] font-display text-5xl font-extrabold leading-[1] tracking-[-0.03em] text-espresso-2 md:text-7xl">Make someone&rsquo;s day, every shift.</h1>
+              <h1 data-hero-title className="max-w-[16ch] font-display text-4xl font-extrabold leading-[1] tracking-[-0.03em] text-espresso-2 sm:text-5xl md:text-7xl">Make someone&rsquo;s day, every shift.</h1>
               <p data-hero className="mt-7 max-w-md text-lg leading-relaxed text-ink-2">
                 We are a small team across two branches inside the University of Jordan. If you care about a good cup, a clean station and a warm hello, there is a corner for you here.
               </p>
@@ -66,8 +65,8 @@ async function Careers({ searchParams }: Pick<PageProps<"/careers">, "searchPara
             <ul className="grid gap-5 lg:grid-cols-3">
               {ROLES.map((r) => (
                 <li key={r.id} data-r className="flex flex-col bg-cream p-7">
-                  <span className="self-start bg-navy px-3 py-1 text-sm font-semibold text-cream">{r.type}</span>
-                  <h3 className="mt-6 font-display text-3xl font-extrabold tracking-tight">{r.title}</h3>
+                  <h3 className="font-display text-3xl font-extrabold tracking-tight">{r.title}</h3>
+                  <p className="mt-2 font-semibold text-navy">{r.type}</p>
                   <p className="mt-2 text-ink-2">{r.pitch}</p>
                   <h4 className="mt-6 text-base font-semibold text-navy">What you will do</h4>
                   <ul className="mt-2 space-y-1.5 text-sm text-ink-2">{r.you.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-espresso" />{t}</li>)}</ul>
@@ -95,10 +94,9 @@ async function Careers({ searchParams }: Pick<PageProps<"/careers">, "searchPara
           </ul>
         </section>
 
-        <section id="apply" aria-labelledby="apply-h" data-reveal className="scroll-mt-20 border-t border-espresso/10 py-20 lg:py-28">
+        <section id="apply" aria-labelledby="apply-h" data-reveal className="scroll-mt-20 py-20 lg:py-28">
           <div className="mx-auto grid w-full max-w-7xl gap-12 px-4 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div data-r>
-              <p className="mb-4 text-base font-semibold text-navy">Apply</p>
               <h2 id="apply-h" className="font-display text-4xl font-extrabold tracking-[-0.025em] md:text-5xl">Tell us about you</h2>
               <p className="mt-5 max-w-sm text-ink-2">Two minutes, no CV needed. The branch manager reads every application and calls the ones that fit.</p>
             </div>

@@ -35,7 +35,6 @@ async function MenuContent({ searchParams }: Pick<PageProps<"/menu">, "searchPar
       <header className="relative overflow-hidden">
                 <div className="relative mx-auto grid w-full max-w-7xl items-end gap-8 px-4 py-12 md:grid-cols-[1fr_auto] md:px-8 md:py-16">
           <div>
-            <p className="mb-4 text-base font-semibold text-navy">The menu</p>
             <h1 className="font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.03em] text-espresso-2 md:text-7xl">Everything we make</h1>
             <p className="mt-5 max-w-lg text-ink-2">
               {count} items across {menu?.categories.length ?? 0} sections, prices in JOD. Pick your branch, add items, then check out from your cart.
@@ -49,7 +48,7 @@ async function MenuContent({ searchParams }: Pick<PageProps<"/menu">, "searchPar
                     replace
                     scroll={false}
                     aria-current={b.slug === current?.slug ? "true" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors ${b.slug === current?.slug ? "border-navy bg-navy text-cream" : "border-line text-ink-2 hover:border-espresso-2"}`}
+                    className={`inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold transition-colors ${b.slug === current?.slug ? "bg-navy text-cream" : "bg-cream-2 text-espresso-2 hover:bg-stone"}`}
                   >
                     {placeOf(b).title}
                   </Link>

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { cartCount, cartTotal, useCart, useCartLines, useHydrated } from "@/store/cart";
 import { placeOf, StatusBadge } from "./Brand";
-import { isCutout, photoFor } from "./showcase";
+import { photoFor } from "./showcase";
 import { CartColumn, CartDrawer } from "./CartDrawer";
 import { hoursLabel } from "./hours";
 import { ItemSheet } from "./ItemSheet";
@@ -285,7 +285,7 @@ function ItemCard({ item, photo, canOrder, onOpen, onQuickAdd }: { item: ItemDTO
         </span>
         {photo && (
           <span className="relative size-20 shrink-0 overflow-hidden rounded-card bg-cream-2">
-            <Image src={photo} alt="" fill sizes="80px" className={isCutout(photo) ? "object-contain p-1.5 transition-transform duration-500 motion-safe:group-hover:scale-110" : "object-cover object-[50%_80%]"} />
+            <Image src={photo} alt="" fill sizes="80px" className="object-cover" />
           </span>
         )}
       </button>

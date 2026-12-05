@@ -78,12 +78,12 @@ body {
 /* Public brand site: three colours. Espresso (the logo), warm paper, and deep navy as the cool third.
    POS/admin keep the white ground above. */
 @theme {
-  --color-cream: #f8f2e8;
-  --color-cream-2: #eee3d1;
-  --color-stone: #e2d3bb;
-  --color-espresso: #382015;
-  --color-espresso-2: #2b1810;
-  --color-charcoal: #21160f;
+  --color-cream: #f6f1ea; /* warm paper, less yellow */
+  --color-cream-2: #ece4d8;
+  --color-stone: #ddd0bd;
+  --color-espresso: #2e1a10; /* the logo's brown, deepened */
+  --color-espresso-2: #22130b;
+  --color-charcoal: #1a0f09;
 }
 
 /* Storefront type: one grotesk, set heavy and tight for display, plain for text. */

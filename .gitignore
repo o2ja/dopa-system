@@ -51,5 +51,5 @@ next-env.d.ts
 
 # design inspector output
 .taste-skill/
-# raw source photos (optimised copies live in public/images/menu)
+# raw source photos (the chosen ones are copied to public/images/house)
 public/pics/

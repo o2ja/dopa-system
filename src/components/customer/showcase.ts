@@ -1,4 +1,4 @@
-/** Branded Dopa product shots (public/images/showcase) and the menu photography (public/images/menu). */
+/** Branded Dopa product shots (public/images/showcase) and the house photographs (public/images/house). */
 export const SHOTS = [
   { slug: "iced-latte", title: "Iced Spanish Latte", note: "Condensed milk, double shot, slow swirl." },
   { slug: "iced-americano", title: "Iced Americano", note: "Two shots over clear ice. Nothing to hide." },
@@ -10,41 +10,36 @@ export const SHOTS = [
 
 export type ShotSlug = (typeof SHOTS)[number]["slug"];
 
-/** Menu photography. `cut` = background removed (transparent webp); `scene` = keep the photo's own setting. */
-export const DISHES = {
-  "dopa-box": { cut: true, scene: false },
-  "dynamite-box": { cut: true, scene: true },
-  "buffalo-box": { cut: true, scene: false },
-  "mix-box": { cut: false, scene: true },
-  "margherita": { cut: true, scene: false },
-  "fettuccine-alfredo": { cut: true, scene: false },
-  "creamy-penne": { cut: true, scene: false },
-  "pesto-sandwich": { cut: true, scene: false },
-  "zaatar-cheese": { cut: false, scene: true },
-  "mix-cheese-manakeesh": { cut: false, scene: true },
-  "dopa-mojito": { cut: true, scene: false },
-  "strawberry-mojito": { cut: true, scene: false },
-  "blueberry-bubble": { cut: true, scene: false },
-  "blueberry-smoothie": { cut: true, scene: false },
-  "mango-passion-smoothie": { cut: true, scene: false },
-  "iced-matcha": { cut: true, scene: false },
+/**
+ * The house photographs (chosen from public/pics, copied to public/images/house), each shown whole in a frame of one ratio. No cut-outs anywhere.
+ * Left out on purpose: IMG_8090 (fettuccine, a fake transparency grid baked in) and IMG_8089 / 8094 / 8095
+ * (margherita, dopa box, buffalo box: rough cut-outs on white). Those items fall back to their name tile.
+ */
+export const PICS = {
+  "dynamite-box": { title: "Dynamite Box", note: "Loaded fries, dynamite sauce and a snow of parmesan." },
+  "mix-box": { title: "Mix Box", note: "Built in the bowl, eaten on the walk to class." },
+  "zaatar-cheese": { title: "Za’atar with Cheese", note: "Out of the oven, still blistering." },
+  "mix-cheese-manakeesh": { title: "Mix Cheese", note: "On the board, still bubbling." },
+  "pesto-sandwich": { title: "Pesto Sandwich", note: "Chicken, pesto and tomato, pressed." },
+  "creamy-penne": { title: "Creamy Penne", note: "Chicken in a cream sauce, fresh herbs." },
+  "blueberry-smoothie": { title: "Mix Berries", note: "Blended to order, a yoghurt swirl." },
+  "mango-passion-smoothie": { title: "Mango and Passion Fruit", note: "Thick, cold and bright." },
+  "blueberry-bubble": { title: "Blueberry Bubble", note: "Pearls at the bottom, a scoop on top." },
+  "iced-matcha": { title: "Iced Matcha", note: "Matcha poured over cold milk." },
+  "dopa-mojito": { title: "Dopa Mojito", note: "Mint, lime and crushed ice." },
+  "strawberry-mojito": { title: "Strawberry Mojito", note: "Fresh strawberry, mint and lime." },
 } as const;
 
-export type DishSlug = keyof typeof DISHES;
+export type DishSlug = keyof typeof PICS;
 
-/** Cut-out when there is one (sits on our own paper), otherwise the photo. */
-export const dishSrc = (slug: DishSlug) => `/images/menu/${slug}${DISHES[slug].cut ? "-cut" : ""}.webp`;
-export const scenePhoto = (slug: DishSlug) => `/images/menu/${slug}.webp`;
-export const shotSrc = (slug: ShotSlug, cutout = false) => `/images/showcase/${slug}${cutout ? "-cutout.webp" : ".jpg"}`;
+export const dishSrc = (slug: DishSlug) => `/images/house/${slug}.jpg`;
+export const shotSrc = (slug: ShotSlug) => `/images/showcase/${slug}.jpg`;
 
 // [category, item name] → picture. Only items that really look like the photo; everything else gets no picture rather than a wrong one.
 const MATCH: [RegExp, RegExp, string][] = [
-  [/^boxes$/i, /^dopa box/i, dishSrc("dopa-box")],
   [/^boxes$/i, /^dynamite box/i, dishSrc("dynamite-box")],
-  [/^boxes$/i, /^buffalo box/i, dishSrc("buffalo-box")],
   [/^boxes$/i, /^mix box/i, dishSrc("mix-box")],
-  [/^pizza$/i, /^margherita/i, dishSrc("margherita")],
-  [/^pasta$/i, /^fettuccine alfredo/i, dishSrc("fettuccine-alfredo")],
+  [/^pasta$/i, /^creamy penne/i, dishSrc("creamy-penne")],
   [/^sandwiches$/i, /^pesto sandwich/i, dishSrc("pesto-sandwich")],
   [/^manakeesh$/i, /^za.?atar with cheese/i, dishSrc("zaatar-cheese")],
   [/^manakeesh$/i, /^mix cheese/i, dishSrc("mix-cheese-manakeesh")],
@@ -53,6 +48,7 @@ const MATCH: [RegExp, RegExp, string][] = [
   [/^dopa bubble$/i, /^blueberry/i, dishSrc("blueberry-bubble")],
   [/^smoothies$/i, /^(blueberry|mix berries)/i, dishSrc("blueberry-smoothie")],
   [/^smoothies$/i, /^mango and passion/i, dishSrc("mango-passion-smoothie")],
+  [/^iced drinks$/i, /^iced matcha/i, dishSrc("iced-matcha")],
   [/^iced drinks$/i, /^iced americano/i, shotSrc("iced-americano")],
   [/^iced drinks$/i, /^iced (spanish )?latte$/i, shotSrc("iced-latte")],
   [/^iced drinks$/i, /^iced (caramel|salted caramel|frappuccino)/i, shotSrc("caramel-cloud")],
@@ -67,5 +63,3 @@ export function photoFor(item: { name: string; image?: string | null }, category
   return hit ? hit[2] : null;
 }
 
-/** True for the transparent cut-outs, which need a ground of our own instead of object-cover. */
-export const isCutout = (src: string) => src.endsWith("-cut.webp") || src.endsWith("-cutout.webp");

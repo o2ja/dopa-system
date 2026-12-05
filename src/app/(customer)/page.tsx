@@ -6,11 +6,10 @@ import { Suspense } from "react";
 import { PHONE, PHONE_LABEL, placeOf, StatusBadge } from "@/components/customer/Brand";
 import { CategoryIndex, type CategoryCard } from "@/components/customer/CategoryIndex";
 import { getBranches, getMenu } from "@/components/customer/data";
-import { HeroCup } from "@/components/customer/HeroCup";
+import { HeroMolecule } from "@/components/customer/HeroMolecule";
 import { hoursLabel } from "@/components/customer/hours";
 import { HouseSeries } from "@/components/customer/HouseSeries";
 import { LandingMotion } from "@/components/customer/LandingMotion";
-import { dishSrc, shotSrc } from "@/components/customer/showcase";
 import { SignaturePicks } from "@/components/customer/SignaturePicks";
 import { SiteFooter } from "@/components/customer/SiteFooter";
 import { SiteNav } from "@/components/customer/SiteNav";
@@ -22,24 +21,24 @@ const ghost = `${btn} bg-cream-2 text-espresso-2 hover:bg-stone`;
 const frame = "mx-auto w-full max-w-7xl px-4 md:px-8";
 const h2 = "font-display text-[clamp(2.25rem,1.5rem+2.4vw,3.75rem)] font-extrabold leading-[0.98] tracking-[-0.04em]";
 
-const blurbs: [RegExp, string, string | null][] = [
-  [/iced|cold/i, "Built over clear ice.", shotSrc("iced-latte", true)],
-  [/hot|coffee|espresso/i, "Pulled one cup at a time.", shotSrc("iced-cappuccino", true)],
-  [/daily/i, "Turkish coffee, karak and teas.", shotSrc("peach-iced-tea", true)],
-  [/smoothie/i, "Fresh fruit, blended to order.", dishSrc("mango-passion-smoothie")],
-  [/^mojito$/i, "Mint, lime and crushed ice.", dishSrc("dopa-mojito")],
-  [/bubble/i, "Pearls at the bottom.", dishSrc("blueberry-bubble")],
-  [/juice|energy|mojito/i, "Shaken and poured to order.", dishSrc("strawberry-mojito")],
-  [/box/i, "Loaded fries, built in the bowl.", dishSrc("dopa-box")],
-  [/manakeesh/i, "Warm bread from the oven.", dishSrc("zaatar-cheese")],
-  [/breakfast/i, "Slow mornings, done properly.", dishSrc("mix-cheese-manakeesh")],
-  [/pizza/i, "Stone-baked, straight from the oven.", dishSrc("margherita")],
-  [/sandwich/i, "Hand-built and pressed.", dishSrc("pesto-sandwich")],
-  [/pasta|italian/i, "Cream, tomato or pesto.", dishSrc("fettuccine-alfredo")],
-  [/salad/i, "Crisp and dressed to order.", dishSrc("creamy-penne")],
-  [/burger/i, "Smashed or crispy, made to order.", null],
+const blurbs: [RegExp, string][] = [
+  [/iced|cold/i, "Built over clear ice."],
+  [/hot|coffee|espresso/i, "Pulled one cup at a time."],
+  [/daily/i, "Turkish coffee, karak and teas."],
+  [/smoothie/i, "Fresh fruit, blended to order."],
+  [/^mojito$/i, "Mint, lime and crushed ice."],
+  [/bubble/i, "Pearls at the bottom."],
+  [/juice|energy|mojito/i, "Shaken and poured to order."],
+  [/box/i, "Loaded fries, built in the bowl."],
+  [/manakeesh/i, "Warm bread from the oven."],
+  [/breakfast/i, "Slow mornings, done properly."],
+  [/pizza/i, "Stone-baked, straight from the oven."],
+  [/sandwich/i, "Hand-built and pressed."],
+  [/pasta|italian/i, "Cream, tomato or pesto."],
+  [/salad/i, "Crisp and dressed to order."],
+  [/burger/i, "Smashed or crispy, made to order."],
 ];
-const meta = (name: string) => blurbs.find(([re]) => re.test(name)) ?? [null, "Made fresh to order.", null] as const;
+const blurb = (name: string) => blurbs.find(([re]) => re.test(name))?.[1] ?? "Made fresh to order.";
 
 // The six on the home page: one per corner of the kitchen and bar, each with a house photograph.
 const FEATURED: [RegExp, RegExp][] = [
@@ -63,10 +62,9 @@ const GATEWAY = [/hot drinks|coffee/i, /iced|cold/i, /smoothie/i, /^mojito$/i, /
 function gatewayCategories(categories: CategoryDTO[]): CategoryCard[] {
   const withItems = categories.filter((c) => c.items.length > 0);
   const picked = [...new Set(GATEWAY.map((re) => withItems.find((c) => re.test(c.name))).filter((c): c is CategoryDTO => !!c))];
-  return [...picked, ...withItems.filter((c) => !picked.includes(c))].slice(0, 8).map((c) => {
-    const [, blurb, picture] = meta(c.name);
-    return { id: c.id, name: c.name, count: c.items.length, blurb, picture };
-  });
+  return [...picked, ...withItems.filter((c) => !picked.includes(c))]
+    .slice(0, 8)
+    .map((c) => ({ id: c.id, name: c.name, count: c.items.length, blurb: blurb(c.name) }));
 }
 
 export default function HomePage() {
@@ -91,7 +89,7 @@ async function Home() {
       <SiteNav branch={menu?.branch ?? null} />
 
       <main className="flex-1">
-        {/* Hero: editorial type on paper, the house cup in 3D beside it */}
+        {/* Hero: editorial type on paper; dopamine, the molecule in the logo, in 3D in its own column */}
         <section className={`${frame} grid pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
           {/* contents on phones so the branch card can drop below the cup and the first screen shows a picture */}
           <div className="contents lg:block">
@@ -120,7 +118,7 @@ async function Home() {
             </ul>
           </div>
           <div data-hero className="mt-10 lg:mt-0">
-            <HeroCup />
+            <HeroMolecule />
           </div>
         </section>
 
