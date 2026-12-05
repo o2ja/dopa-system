@@ -3,11 +3,11 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useRef, type ReactNode } from "react";
-import { gsap, MOTION_OK, ScrollTrigger, SplitText, useGSAP } from "./motion";
+import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "./motion";
 
 /**
  * Landing-page motion: smooth scroll, the hero entrance and ScrollTrigger reveals.
- * Markup hooks: [data-hero-title], [data-hero] (hero parts, in order), [data-reveal] > [data-r] (staggered group).
+ * Markup hooks: [data-hero] (hero parts, in order), [data-reveal] > [data-r] (staggered group).
  * Everything is added only under no-preference; with reduced motion the page is plain, fully visible and natively scrolled.
  */
 export function LandingMotion({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -24,22 +24,14 @@ export function LandingMotion({ children, className = "" }: { children: ReactNod
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
 
-        const title = root.current?.querySelector<HTMLElement>("[data-hero-title]");
-        if (title) {
-          SplitText.create(title, {
-            type: "lines",
-            autoSplit: true,
-            onSplit: (self) => gsap.from(self.lines, { y: 56, autoAlpha: 0, duration: 1.1, stagger: 0.1, ease: "power4.out" }),
-          });
-        }
-        gsap.from("[data-hero]", { y: 24, autoAlpha: 0, duration: 0.9, stagger: 0.12, ease: "power3.out", delay: 0.35 });
+        gsap.from("[data-hero]", { y: 24, autoAlpha: 0, duration: 0.9, stagger: 0.12, ease: "power3.out", delay: 0.1 });
 
         gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((group) => {
           gsap.from(group.querySelectorAll("[data-r]"), {
             y: 32,
             autoAlpha: 0,
             duration: 0.9,
-            stagger: 0.12,
+            stagger: 0.08,
             ease: "power3.out",
             scrollTrigger: { trigger: group, start: "top 82%", once: true },
           });

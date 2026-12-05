@@ -24,10 +24,10 @@ export default async function MockPayPage({ params, searchParams }: PageProps<"/
       <div className="relative overflow-hidden rounded-card border border-line bg-card p-6 md:p-8">
         <span className="absolute -end-10 top-5 rotate-45 bg-ink px-10 py-1 text-xs font-semibold tracking-widest text-paper uppercase">Test mode</span>
         <p className="text-sm text-muted">{order.branch.name}</p>
-        <h1 className="mt-1 font-display text-3xl font-medium tracking-tight">Secure card payment</h1>
+        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight">Secure card payment</h1>
         <div className="mt-5 flex items-baseline justify-between border-y border-line py-4">
           <span className="text-muted">Order <span className="tabular">#{order.number}</span></span>
-          <span className="tabular font-display text-3xl font-medium tracking-tight">JOD {jod3(order.total)}</span>
+          <span className="tabular font-display text-3xl font-extrabold tracking-tight">JOD {jod3(order.total)}</span>
         </div>
         {failed && (
           <p role="alert" className="mt-5 rounded-xl border border-wine/40 p-3 font-medium text-wine">Payment declined — try again</p>

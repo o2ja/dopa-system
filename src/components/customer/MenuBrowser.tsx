@@ -52,7 +52,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
   return (
     <div>
-      <div className="sticky top-[4.25rem] z-30 -mx-4 border-y border-espresso/10 bg-cream/90 backdrop-blur-md md:-mx-8">
+      <div className="sticky top-[4.25rem] z-30 -mx-4 bg-cream md:-mx-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-2 md:flex-row md:items-center md:gap-6 md:px-6">
           <nav aria-label="Menu categories" className="scroll-thin flex min-w-0 flex-1 gap-1 overflow-x-auto">
             {categories.map((c) => (
@@ -83,7 +83,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
       </div>
 
       {!branch.isOpen && (
-        <p role="status" className="mt-6 rounded-card border border-line p-4 text-sm text-ink-2">
+        <p role="status" className="mt-6 rounded-card bg-cream-2 p-4 text-ink-2">
           {branch.name} is closed right now. You can browse the menu; ordering opens during opening hours.
         </p>
       )}
@@ -92,28 +92,32 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
       {visible.map((c) => (
         <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-40 pt-12">
-          <h2 id={`h-${c.id}`} className="mb-6 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight text-espresso-2">{c.name}{c.nameAr && <span lang="ar" className="font-sans text-lg font-normal text-ink-2">{c.nameAr}</span>}<span className="tabular font-sans text-sm font-normal text-muted">{c.items.length}</span></h2>
+          <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 id={`h-${c.id}`} className="font-display text-3xl font-extrabold tracking-tight text-espresso-2">{c.name}</h2>
+            {c.nameAr && <span lang="ar" className="text-lg text-ink-2">{c.nameAr}</span>}
+            <span className="tabular text-sm text-muted">{c.items.length}</span>
+          </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {c.items.map((item) => {
               const { price, from } = fromPrice(item);
               const sold = !item.available;
               const sizes = item.variants.filter((v) => isSize(v.name));
               const meal = sizes.some((v) => /^meal/i.test(v.name));
-              const photo = photoFor(item);
+              const photo = photoFor(item, c.name);
               return (
-                <li key={item.id} className={`flex overflow-hidden rounded-card border border-espresso/10 bg-card transition-[border-color,transform,box-shadow] duration-300 motion-safe:hover:-translate-y-0.5 ${sold ? "opacity-60" : "hover:border-espresso/30 hover:shadow-lift"}`}>
+                <li key={item.id} className={`group flex overflow-hidden rounded-card bg-card transition-transform duration-300 ${sold ? "opacity-60" : "motion-safe:hover:-translate-y-0.5"}`}>
                   {photo && (
                     <div className="relative w-28 shrink-0 overflow-hidden bg-cream-2 sm:w-32">
-                      <Image src={photo} alt="" fill sizes="192px" className="scale-[1.5] object-cover object-[50%_56%]" />
+                      <Image src={photo} alt="" fill sizes="192px" className="object-cover" />
                     </div>
                   )}
                   <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex-1 p-5 pb-3">
-                    <h3 className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</h3>
+                    <h3 className="font-display text-xl font-extrabold leading-snug tracking-tight">{item.name}</h3>
                     {item.nameAr && <p lang="ar" className="text-sm text-muted">{item.nameAr}</p>}
                     {item.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
                     {sizes.length > 1 && (
-                      <p className="mt-2 text-xs text-muted">{sizes.map((v) => v.name).join(" · ")}{meal ? " (meal +1 JD)" : ""}</p>
+                      <p className="mt-2 text-sm text-muted">{sizes.map((v) => v.name).join(" · ")}{meal ? " (meal +1 JD)" : ""}</p>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 pb-4">

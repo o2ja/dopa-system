@@ -91,7 +91,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
   if (lines.length === 0 && !submitting)
     return (
       <div className="py-24 text-center">
-        <h1 className="font-display text-4xl font-medium tracking-tight">Your cart is empty</h1>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">Your cart is empty</h1>
         <p className="mt-3 text-muted">Add something from the {branch.name} menu.</p>
         <Link href={back} className="mt-8 inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-95">
           Back to the menu
@@ -102,7 +102,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
       <aside className="rounded-card border border-line bg-card p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
-        <h2 className="font-display text-2xl font-medium tracking-tight">Order summary</h2>
+        <h2 className="font-display text-2xl font-extrabold tracking-tight">Order summary</h2>
         <ul className="mt-3 divide-y divide-line">
           {priced.map((l) => (
             <li key={l.key} className="flex items-start gap-3 py-3.5">
@@ -124,7 +124,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
         </ul>
         <div className="mt-2 flex items-baseline justify-between border-t border-line pt-5">
           <span className="text-muted">Total ({cartCount(lines)} {cartCount(lines) === 1 ? "item" : "items"})</span>
-          <span className="tabular font-display text-3xl font-medium tracking-tight">{formatJOD(total)}</span>
+          <span className="tabular font-display text-3xl font-extrabold tracking-tight">{formatJOD(total)}</span>
         </div>
       </aside>
 
@@ -133,7 +133,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
           <Link href={back} className="mb-5 inline-flex min-h-11 items-center gap-2 text-muted transition-colors hover:text-ink">
             <ArrowLeft className="size-4" /> Back to the menu
           </Link>
-          <h1 className="font-display text-4xl font-medium tracking-[-0.02em] md:text-5xl">Checkout</h1>
+          <h1 className="font-display text-4xl font-extrabold tracking-[-0.02em] md:text-5xl">Checkout</h1>
           <p className="mt-2 text-muted">
             {dine ? `Table ${table} · ${branch.name}` : `Pickup at ${branch.name} · ${hoursLabel(branch.hours)}`}
           </p>
@@ -145,7 +145,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
 
         {!dine && (
           <section className="space-y-5">
-            <h2 className="font-display text-2xl font-medium tracking-tight">Pickup details</h2>
+            <h2 className="font-display text-2xl font-extrabold tracking-tight">Pickup details</h2>
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block">
                 <span className="mb-2 block text-sm font-medium">Name</span>
@@ -183,7 +183,7 @@ export function Checkout({ branch, table, items }: { branch: BranchDTO; table: n
         )}
 
         <section aria-labelledby="pay-h">
-          <h2 id="pay-h" className="mb-4 font-display text-2xl font-medium tracking-tight">Payment method</h2>
+          <h2 id="pay-h" className="mb-4 font-display text-2xl font-extrabold tracking-tight">Payment method</h2>
           {!payOnline ? (
             <>
             <div role="radiogroup" aria-labelledby="pay-h" className="grid gap-3 sm:grid-cols-3">

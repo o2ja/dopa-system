@@ -61,11 +61,11 @@ export function SiteNav({ branch }: { branch: BranchDTO | null }) {
 
   const current = (l: (typeof links)[number]) =>
     l.section ? path === "/" && section === l.section : l.href === "/" ? path === "/" && !section : path.startsWith(l.href);
-  const link = "inline-flex min-h-11 items-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-espresso aria-[current=page]:text-espresso-2 text-ink-2 hover:text-espresso-2";
+  const link = "inline-flex min-h-11 items-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-navy aria-[current=page]:text-navy text-espresso-2 hover:text-navy";
 
   return (
     <>
-      <header className={`sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300 ${scrolled || menuOpen ? "border-espresso/10 bg-cream/90 backdrop-blur-md" : "border-transparent bg-cream"}`}>
+      <header className={`sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300 ${scrolled || menuOpen ? "border-transparent bg-cream-2" : "border-transparent bg-cream"}`}>
         <div className="mx-auto flex h-[4.25rem] w-full max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
           <Link href="/" aria-label="Dopa, home" className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-espresso">
             <Logo />
@@ -73,7 +73,7 @@ export function SiteNav({ branch }: { branch: BranchDTO | null }) {
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={current(l) ? "page" : undefined} className={`${link} relative after:absolute after:inset-x-3 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-espresso after:transition-transform after:duration-300 hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`}>
+              <Link key={l.href} href={l.href} aria-current={current(l) ? "page" : undefined} className={`${link} relative after:absolute after:inset-x-3 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-navy after:transition-transform after:duration-300 hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`}>
                 {l.label}
               </Link>
             ))}
@@ -89,7 +89,7 @@ export function SiteNav({ branch }: { branch: BranchDTO | null }) {
               >
                 <ShoppingBag className="size-5" />
                 {count > 0 && (
-                  <span key={count} className="tabular absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-espresso px-1 text-xs font-semibold text-cream motion-safe:animate-[bump_0.35s_ease-out]">
+                  <span key={count} className="tabular absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-navy px-1 text-xs font-semibold text-cream motion-safe:animate-[bump_0.35s_ease-out]">
                     {count}
                   </span>
                 )}

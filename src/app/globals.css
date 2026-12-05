@@ -17,9 +17,6 @@
   --color-wine: #8c3b3b;
   --color-sky: #3f5f7f;
 
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
-
   --radius-card: 0.875rem;
   --shadow-soft: 0 1px 2px rgb(43 29 20 / 0.04);
   --shadow-lift: 0 1px 2px rgb(43 29 20 / 0.05), 0 16px 40px -18px rgb(43 29 20 / 0.25);
@@ -66,67 +63,41 @@ body {
   }
 }
 
-/* Landing page: deep navy for the hero panel and footer. */
+/* Fonts are not inlined so the storefront (.store) can swap them without touching POS/admin. */
 @theme {
-  --color-navy: #14213a;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --color-navy: #0f1a2e;
+  --color-navy-2: #1b2a4a;
 }
 
-/* Public site: cart badge bump and the slow marquee strip (frozen under reduced motion by the rule above). */
+/* Public site: cart badge bump. */
 @keyframes bump {
   40% { transform: scale(1.35); }
 }
-@keyframes marquee {
-  to { transform: translateX(-50%); }
-}
-.marquee-track {
-  animation: marquee 40s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
-}
-
-/* Public brand site: logo espresso on warm cream paper (from the Dopa identity). POS/admin keep the white ground above. */
+/* Public brand site: three colours. Espresso (the logo), warm paper, and deep navy as the cool third.
+   POS/admin keep the white ground above. */
 @theme {
-  --color-cream: #f6efe4;
-  --color-cream-2: #ede3d3;
-  --color-espresso: #6c3f27;
-  --color-espresso-2: #4a2a19;
-  --color-charcoal: #1f1a17;
+  --color-cream: #f6f1ea; /* warm paper, less yellow */
+  --color-cream-2: #ece4d8;
+  --color-stone: #ddd0bd;
+  --color-espresso: #2e1a10; /* the logo's brown, deepened */
+  --color-espresso-2: #22130b;
+  --color-charcoal: #1a0f09;
 }
 
-/* The identity's line-art doodles, as a faint paper texture. */
-.doodles,
-.doodles-light {
-  background-image: url("/images/brand/doodles.webp");
-  background-size: 700px auto;
-  background-repeat: repeat;
+/* Storefront type: one grotesk, set heavy and tight for display, plain for text. */
+.store {
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-display: var(--font-schibsted), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  background: var(--color-cream);
+  color: var(--color-espresso-2);
 }
-.doodles-light {
-  background-image: url("/images/brand/doodles-light.webp");
+.store ::selection {
+  background: var(--color-navy);
+  color: var(--color-cream);
 }
-
-/* Horizontal gallery: hide the bar, keep it scrollable by touch, wheel and keys. */
-.no-bar {
-  scrollbar-width: none;
-}
-.no-bar::-webkit-scrollbar {
-  display: none;
-}
-
-@keyframes spin-slow {
-  to { transform: rotate(360deg); }
-}
-.spin-slow {
-  animation: spin-slow 24s linear infinite;
-}
-@keyframes float-y {
-  50% { transform: translateY(-10px); }
-}
-.float-y {
-  animation: float-y 6s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin-slow, .float-y { animation: none; }
+.store :focus-visible {
+  outline-color: var(--color-navy);
 }

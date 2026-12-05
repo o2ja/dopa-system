@@ -7,6 +7,7 @@ import { formatJOD } from "@/lib/money";
 import { ORDER_STATUS_LABEL, PAYMENT_LABEL, type OrderStatus } from "@/types";
 import { gsap, MOTION_OK, useGSAP } from "./motion";
 import { TERMINAL_STATUSES, type OrderDTO } from "./types";
+import { PHONE, PHONE_LABEL } from "./Brand";
 
 const FLOW: { status: OrderStatus; hint: string }[] = [
   { status: "pending_payment", hint: "Complete your card payment to send the order to the team" },
@@ -118,8 +119,8 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
           aria-live="polite"
         >
           <h1 className="text-muted">Your order number</h1>
-          <p data-num className="tabular my-3 font-display text-8xl font-medium leading-none tracking-[-0.04em] md:text-9xl">#{order.number}</p>
-          <p data-status className={`font-display text-2xl font-medium tracking-tight ${ready ? "text-sage" : dead ? "text-wine" : ""}`}>{ORDER_STATUS_LABEL[order.status]}</p>
+          <p data-num className="tabular my-3 font-display text-8xl font-extrabold leading-none tracking-[-0.04em] md:text-9xl">#{order.number}</p>
+          <p data-status className={`font-display text-2xl font-extrabold tracking-tight ${ready ? "text-sage" : dead ? "text-wine" : ""}`}>{ORDER_STATUS_LABEL[order.status]}</p>
           <p className="mt-2 text-ink-2">
             {order.branch.name} · {where}
             {pickup && <> · <span className="tabular">{ammanClock(pickup)}</span></>}
@@ -130,16 +131,14 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
 
         {dead ? (
           <section>
-            <p className="font-display text-2xl font-medium tracking-tight text-wine">
+            <p className="font-display text-2xl font-extrabold tracking-tight text-wine">
               {order.status === "rejected" ? "We couldn't accept this order" : "This order was cancelled"}
             </p>
             {order.rejectReason && <p className="mt-3 leading-relaxed">Reason: {order.rejectReason}</p>}
             <p className="mt-2 text-muted">Contact the branch and we&apos;ll sort it out.</p>
-            {order.branch.phone && (
-              <a href={`tel:${order.branch.phone}`} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper transition-[background-color,transform] hover:bg-ink-2 active:scale-95">
-                <Phone className="size-4" /> Contact the branch · <span className="tabular">{order.branch.phone}</span>
-              </a>
-            )}
+            <a href={`tel:${PHONE}`} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-navy px-6 font-semibold text-cream transition-[background-color,transform] hover:bg-navy-2 active:scale-95">
+              <Phone className="size-4" /> Contact the branch · <span className="tabular">{PHONE_LABEL}</span>
+            </a>
           </section>
         ) : (
           <section aria-label="Order progress">
@@ -182,7 +181,7 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
       </div>
 
       <section data-order className="rounded-card border border-line bg-card p-6 md:p-8">
-        <h2 className="font-display text-2xl font-medium tracking-tight">Your order</h2>
+        <h2 className="font-display text-2xl font-extrabold tracking-tight">Your order</h2>
         <ul className="mt-3 divide-y divide-line">
           {order.items.map((i, n) => (
             <li key={n} className="flex items-start justify-between gap-3 py-3.5">
@@ -199,7 +198,7 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
         </ul>
         <div className="mt-2 flex items-baseline justify-between border-t border-line pt-5">
           <span className="text-muted">Total · {PAYMENT_LABEL[order.paymentMethod]}</span>
-          <span className="tabular font-display text-3xl font-medium tracking-tight">{formatJOD(order.total)}</span>
+          <span className="tabular font-display text-3xl font-extrabold tracking-tight">{formatJOD(order.total)}</span>
         </div>
         <p className="mt-6">
           <Link href={`/b/${order.branch.slug}`} className="inline-flex min-h-11 items-center text-muted underline underline-offset-4 transition-colors hover:text-ink">

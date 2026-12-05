@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowLeft, Plus, Search } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
 import { cartCount, cartTotal, useCart, useCartLines, useHydrated } from "@/store/cart";
-import { StatusBadge } from "./Brand";
+import { placeOf, StatusBadge } from "./Brand";
+import { photoFor } from "./showcase";
 import { CartColumn, CartDrawer } from "./CartDrawer";
 import { hoursLabel } from "./hours";
 import { ItemSheet } from "./ItemSheet";
@@ -144,13 +146,13 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
 
   return (
     <div ref={root} className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-paper">
+      <header className="sticky top-0 z-30 border-b border-espresso/10 bg-cream">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 md:px-8">
           <Link href="/" aria-label="Back to home" className="grid size-11 shrink-0 place-items-center rounded-full border border-line transition-[background-color,transform] hover:bg-paper-2 active:scale-95">
             <ArrowLeft className="size-5" />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-xl font-medium leading-tight tracking-tight md:text-2xl">{branch.name}</h1>
+            <h1 className="truncate font-display text-xl font-extrabold leading-tight tracking-tight md:text-2xl">{placeOf(branch).title}</h1>
             <p className="flex items-center gap-3 text-sm text-muted">
               <StatusBadge open={canOrder} />
               <span className="tabular">{hoursLabel(branch.hours)}</span>
@@ -212,12 +214,12 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
 
           {visible.map((c) => (
             <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-32 pt-12">
-              <h2 id={`h-${c.id}`} data-cat-h className="mb-6 font-display text-3xl font-medium tracking-tight md:text-4xl">
+              <h2 id={`h-${c.id}`} data-cat-h className="mb-6 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
                 {c.name} {c.nameAr && <span lang="ar" className="font-sans text-xl font-normal text-muted">{c.nameAr}</span>}
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {c.items.map((item) => (
-                  <ItemCard key={item.id} item={item} canOrder={canOrder} onOpen={() => setOpen(item)} onQuickAdd={() => quickAdd(item)} />
+                  <ItemCard key={item.id} item={item} photo={photoFor(item, c.name)} canOrder={canOrder} onOpen={() => setOpen(item)} onQuickAdd={() => quickAdd(item)} />
                 ))}
               </ul>
             </section>
@@ -241,11 +243,11 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
           type="button"
           data-bar
           onClick={() => setCartOpen(true)}
-          className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-between gap-3 rounded-full bg-ink px-6 text-paper shadow-lift transition-colors hover:bg-ink-2"
+          className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-between gap-3 rounded-full bg-navy px-6 text-cream shadow-lift transition-colors hover:bg-navy-2"
         >
           <span className="flex items-baseline gap-2 font-semibold">
             View cart
-            <span data-count className="tabular inline-block text-paper/75">{count}</span>
+            <span data-count className="tabular inline-block text-cream/75">{count}</span>
           </span>
           <span className="tabular font-semibold">{formatJOD(cartTotal(lines))}</span>
         </button>
@@ -269,16 +271,23 @@ function Notice({ dot, title, text }: { dot: string; title: string; text: string
   );
 }
 
-function ItemCard({ item, canOrder, onOpen, onQuickAdd }: { item: ItemDTO; canOrder: boolean; onOpen: () => void; onQuickAdd: () => void }) {
+function ItemCard({ item, photo, canOrder, onOpen, onQuickAdd }: { item: ItemDTO; photo: string | null; canOrder: boolean; onOpen: () => void; onQuickAdd: () => void }) {
   const { price, from } = fromPrice(item);
   const sold = !item.available;
   const simple = isSimple(item);
   return (
     <li data-card data-item={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-colors ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
-      <button type="button" onClick={onOpen} disabled={sold} className="flex flex-1 flex-col items-start gap-1.5 rounded-t-card p-5 pb-3 text-start disabled:cursor-not-allowed">
-        <span className="font-display text-xl font-medium leading-snug tracking-tight">{item.name}</span>
-        {item.nameAr && <span lang="ar" className="block text-sm text-muted">{item.nameAr}</span>}
-        {item.description && <span className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</span>}
+      <button type="button" onClick={onOpen} disabled={sold} className="group flex flex-1 items-start gap-4 rounded-t-card p-5 pb-3 text-start disabled:cursor-not-allowed">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <span className="font-display text-xl font-extrabold leading-snug tracking-tight">{item.name}</span>
+          {item.nameAr && <span lang="ar" className="block text-sm text-muted">{item.nameAr}</span>}
+          {item.description && <span className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</span>}
+        </span>
+        {photo && (
+          <span className="relative size-20 shrink-0 overflow-hidden rounded-card bg-cream-2">
+            <Image src={photo} alt="" fill sizes="80px" className="object-cover" />
+          </span>
+        )}
       </button>
       <div className="flex items-center justify-between gap-3 px-5 pb-4">
         <span className="tabular font-semibold">
@@ -290,7 +299,7 @@ function ItemCard({ item, canOrder, onOpen, onQuickAdd }: { item: ItemDTO; canOr
             data-add
             aria-label={simple ? `Add ${item.name} to cart` : `Choose options for ${item.name}`}
             onClick={simple ? onQuickAdd : onOpen}
-            className="grid size-11 place-items-center rounded-full border border-line transition-[background-color,border-color,color] hover:border-ink hover:bg-ink hover:text-paper active:bg-ink-2"
+            className="grid size-11 place-items-center rounded-full border border-line transition-[background-color,border-color,color] hover:border-navy hover:bg-navy hover:text-cream active:bg-navy-2"
           >
             <Plus className="size-5" />
           </button>
