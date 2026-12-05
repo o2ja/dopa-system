@@ -92,8 +92,9 @@ async function Home() {
 
       <main className="flex-1">
         {/* Hero: editorial type on paper, the house cup in 3D beside it */}
-        <section className={`${frame} grid gap-12 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
-          <div>
+        <section className={`${frame} grid pt-10 pb-20 md:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20 lg:pb-28`}>
+          {/* contents on phones so the branch card can drop below the cup and the first screen shows a picture */}
+          <div className="contents lg:block">
             <h1 data-hero className="max-w-[12ch] font-display text-[clamp(3rem,1.6rem+4.4vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] text-espresso">
               Your daily dose of good.
             </h1>
@@ -104,7 +105,7 @@ async function Home() {
               <Link href="/menu" className={primary}>See the menu <ArrowRight className="size-4" /></Link>
               {menu && <Link href={`/b/${menu.branch.slug}`} className={ghost}>Order for pickup</Link>}
             </div>
-            <ul data-hero aria-label="Branches" className="mt-12 grid max-w-lg gap-x-8 gap-y-4 bg-cream-2 p-6 sm:grid-cols-2">
+            <ul data-hero aria-label="Branches" className="order-last mt-12 grid max-w-lg gap-x-8 gap-y-4 bg-cream-2 p-6 sm:grid-cols-2">
               {branches.map((b) => (
                 <li key={b.id}>
                   <Link href={`/b/${b.slug}`} className="group flex flex-col gap-0.5">
@@ -118,7 +119,7 @@ async function Home() {
               </li>
             </ul>
           </div>
-          <div data-hero>
+          <div data-hero className="mt-10 lg:mt-0">
             <HeroCup />
           </div>
         </section>
@@ -195,13 +196,6 @@ async function Home() {
               </article>
             );
           })}
-          <a data-r href={`tel:${PHONE}`} className="group block bg-navy text-cream">
-            <span className={`${frame} flex flex-wrap items-center justify-between gap-4 py-10 md:py-14`}>
-              <span><span className="tabular font-display text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1] font-extrabold tracking-[-0.035em]">{PHONE_LABEL}</span></span>
-              <span className="inline-flex size-14 items-center justify-center rounded-full bg-cream text-navy transition-transform duration-300 motion-safe:group-hover:rotate-[-12deg] motion-safe:group-hover:scale-105" aria-hidden><Phone className="size-6" /></span>
-              <span className="sr-only">Call Dopa</span>
-            </span>
-          </a>
         </section>
       </main>
 
