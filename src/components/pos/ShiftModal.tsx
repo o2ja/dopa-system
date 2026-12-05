@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Printer } from "lucide-react";
+import { Loader2, LogOut, Printer } from "lucide-react";
 import { formatJOD, toFils } from "@/lib/money";
 import { api, hhmm } from "./api";
+import { BRIDGE } from "./print";
 import { Modal, inputCls, press } from "./ui";
 
 interface Report {
   shift: { id: string; status: string; cashierName: string; openingFloat: number; openedAt: string; closedAt: string | null; actualCash: number | null; variance: number | null; notes: string | null; branchName: string };
-  sales: { cash: number; cliq: number; card: number; orderCount: number };
+  sales: { cash: number; cliq: number; card: number; discount: number; orderCount: number };
   expectedCash: number;
 }
 
 const varianceTone = (v: number) => (v === 0 ? "text-sage" : Math.abs(v) <= 1000 ? "text-gold-2" : "text-wine");
 
-export default function ShiftModal({ shiftId, onClose, onClosed }: { shiftId: string; onClose: () => void; onClosed: () => void }) {
+export default function ShiftModal({ shiftId, onClose, onClosed, onSignOut }: { shiftId: string; onClose: () => void; onClosed: () => void; onSignOut: () => void }) {
   const [r, setR] = useState<Report>();
   const [actual, setActual] = useState("");
   const [notes, setNotes] = useState("");
@@ -29,6 +30,40 @@ export default function ShiftModal({ shiftId, onClose, onClosed }: { shiftId: st
   const closed = r?.shift.status === "closed";
   const actualFils = closed ? r!.shift.actualCash! : toFils(actual || 0);
   const variance = r ? actualFils - r.expectedCash : 0;
+  const net = r ? r.sales.cash + r.sales.cliq + r.sales.card : 0;
+
+  const rows: [string, string, boolean?][] = !r
+    ? []
+    : [
+        ["Cashier", r.shift.cashierName],
+        ["Opened", hhmm(r.shift.openedAt)],
+        ...(r.shift.closedAt ? [["Closed", hhmm(r.shift.closedAt)] as [string, string]] : []),
+        ["Paid orders", String(r.sales.orderCount)],
+        ["Cash sales", formatJOD(r.sales.cash)],
+        ["CliQ sales", formatJOD(r.sales.cliq)],
+        ["Card / Visa sales", formatJOD(r.sales.card)],
+        ...(r.sales.discount ? ([["Gross sales", formatJOD(net + r.sales.discount)], ["Discounts", `-${formatJOD(r.sales.discount)}`]] as [string, string][]) : []),
+        ["Net sales", formatJOD(net), true],
+        ["Opening float", formatJOD(r.shift.openingFloat)],
+        ["Expected cash in drawer", formatJOD(r.expectedCash), true],
+        ["Counted cash", actualFils > 0 || closed ? formatJOD(actualFils) : "—"],
+        ["Variance", actual || closed ? `${variance > 0 ? "+" : ""}${formatJOD(variance)}` : "—"],
+      ];
+
+  // Thermal Z-report via this till's print bridge; no bridge (iPad, bridge off) -> the browser's print dialog. Never blocks closing.
+  const print = async () => {
+    const job = {
+      station: "cashier",
+      jobType: "z_report",
+      openCashDrawer: false,
+      payload: { title: closed ? "Z-REPORT" : "SHIFT REPORT (OPEN)", branchName: r?.shift.branchName, createdAt: new Date().toISOString(), lines: rows.map(([k, v]) => [k, v]), notes: r?.shift.notes },
+    };
+    const ok = await fetch(BRIDGE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(job), signal: AbortSignal.timeout(8_000) }).then(
+      (res) => res.ok,
+      () => false,
+    );
+    if (!ok) window.print();
+  };
 
   const close = async () => {
     if (!confirm) return setConfirm(true);
@@ -56,18 +91,9 @@ export default function ShiftModal({ shiftId, onClose, onClosed }: { shiftId: st
                 <p className="text-muted">End-of-shift report (Z)</p>
               </div>
               <dl className="mt-6 divide-y divide-line rounded-xl border border-line sm:text-lg">
-                <Row k="Cashier" v={r.shift.cashierName} />
-                <Row k="Opened" v={<span className="tabular">{hhmm(r.shift.openedAt)}</span>} />
-                {r.shift.closedAt && <Row k="Closed" v={<span className="tabular">{hhmm(r.shift.closedAt)}</span>} />}
-                <Row k="Paid orders" v={<span className="tabular">{r.sales.orderCount}</span>} />
-                <Row k="Cash sales" v={formatJOD(r.sales.cash)} />
-                <Row k="CliQ sales" v={formatJOD(r.sales.cliq)} />
-                <Row k="Card / Visa sales" v={formatJOD(r.sales.card)} />
-                <Row k="Total sales" v={formatJOD(r.sales.cash + r.sales.cliq + r.sales.card)} strong />
-                <Row k="Opening float" v={formatJOD(r.shift.openingFloat)} />
-                <Row k="Expected cash in drawer" v={formatJOD(r.expectedCash)} strong />
-                <Row k="Counted cash" v={actualFils > 0 || closed ? formatJOD(actualFils) : "—"} />
-                <Row k="Variance" v={<span className={`font-semibold ${varianceTone(variance)}`}>{actual || closed ? `${variance > 0 ? "+" : ""}${formatJOD(variance)}` : "—"}</span>} />
+                {rows.map(([k, v, strong]) => (
+                  <Row key={k} k={k} v={k === "Variance" ? <span className={`font-semibold ${actual || closed ? varianceTone(variance) : "text-muted"}`}>{v}</span> : v} strong={strong} />
+                ))}
               </dl>
               {r.shift.notes && <p className="mt-3 text-muted">Notes: {r.shift.notes}</p>}
             </div>
@@ -98,12 +124,17 @@ export default function ShiftModal({ shiftId, onClose, onClosed }: { shiftId: st
             {error && <p className="mt-4 text-center text-wine">{error}</p>}
           </div>
 
-          <div className="no-print grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-line p-3 sm:p-4">
-            <button onClick={() => window.print()} className={`flex h-16 items-center gap-2 rounded-xl border border-line px-5 font-semibold ${press} hover:bg-paper-2 active:bg-paper-2`}>
+          <div className={`no-print grid shrink-0 gap-3 border-t border-line p-3 sm:p-4 ${closed ? "grid-cols-[auto_auto_1fr]" : "grid-cols-[auto_1fr]"}`}>
+            <button onClick={print} className={`flex h-16 items-center gap-2 rounded-xl border border-line px-5 font-semibold ${press} hover:bg-paper-2 active:bg-paper-2`}>
               <Printer className="size-5" /> Print
             </button>
             {closed ? (
-              <button onClick={onClosed} className={`h-16 rounded-xl bg-ink text-lg font-semibold text-paper ${press}`}>Done</button>
+              <>
+                <button onClick={onSignOut} className={`flex h-16 items-center gap-2 rounded-xl border border-line px-5 font-semibold ${press} hover:bg-paper-2 active:bg-paper-2`}>
+                  <LogOut className="size-5" /> Log out
+                </button>
+                <button onClick={onClosed} className={`h-16 rounded-xl bg-ink text-lg font-semibold text-paper ${press}`}>Start new shift</button>
+              </>
             ) : (
               <button
                 disabled={busy || actual === ""}

@@ -39,6 +39,13 @@ const jobs = [
     openCashDrawer: true,
     payload: { ...base, title: "CUSTOMER RECEIPT", paymentMethod: "cash", subtotal: 8250, total: 8250 },
   },
+  {
+    id: "t-zreport",
+    station: "cashier",
+    jobType: "z_report",
+    openCashDrawer: false,
+    payload: { title: "Z-REPORT", branchName: base.branchName, createdAt: base.createdAt, notes: "Till short one coin", lines: [["Cashier", "Sara"], ["Cash sales", "JOD 42.500"], ["Variance", "-JOD 0.250"]] },
+  },
   { id: "t-drawer", station: "cashier", jobType: "open_drawer", openCashDrawer: true, payload: { title: "OPEN DRAWER", items: [] } },
 ];
 
@@ -59,7 +66,7 @@ for (const job of jobs) {
   }
   if (job.jobType !== "open_drawer") {
     assert.ok(out.bytes.includes(Buffer.from([0x1d, 0x76, 0x30, 0, 72, 0])), "576-dot raster missing");
-    assert.equal(/\d\.\d{3}/.test(out.text), job.jobType === "receipt", "prices on receipts only, 3 decimals");
+    assert.equal(/\d\.\d{3}/.test(out.text), job.jobType !== "ticket", "no prices on prep tickets, 3 decimals");
   }
   console.log("ok", file);
 }

@@ -9,7 +9,7 @@ export interface LocalJob {
   payload: PrintPayload;
 }
 
-const BRIDGE = "http://localhost:9110/print"; // print-bridge on this till (BRIDGE_HTTP_PORT)
+export const BRIDGE = "http://localhost:9110/print"; // print-bridge on this till (BRIDGE_HTTP_PORT)
 
 /**
  * Prints through the bridge on this machine. Whatever fails (no bridge here, e.g. an iPad, or a printer

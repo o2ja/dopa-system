@@ -4,7 +4,7 @@
 import http from "node:http";
 
 const STATIONS = ["coffee", "kitchen", "pizza", "cashier"];
-const JOB_TYPES = ["ticket", "receipt", "open_drawer"];
+const JOB_TYPES = ["ticket", "receipt", "open_drawer", "z_report"];
 const MAX_BODY = 100_000;
 
 /** `print(job)` sends one validated job to its printer. */
