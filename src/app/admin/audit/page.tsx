@@ -2,7 +2,21 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BranchFilter } from "@/components/admin/branch-filter";
 import { PageHeader } from "@/components/admin/ui";
+import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+
+/**
+ * Owners never see super admin activity: rows by a super admin, or naming one (or the role), are dropped in the query.
+ * ponytail: matches current super admin usernames only; a super admin's rows from before a rename stay visible.
+ */
+async function hideSuperAdmin() {
+  const me = await currentUser();
+  if (me?.role === "SUPER_ADMIN") return {};
+  const names = (await db.user.findMany({ where: { role: "SUPER_ADMIN" }, select: { username: true } })).map((u) => u.username);
+  return {
+    NOT: [{ actor: { in: names } }, ...[...names, "SUPER_ADMIN"].map((n) => ({ detail: { contains: n, mode: "insensitive" as const } }))],
+  };
+}
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -16,9 +30,10 @@ const LABEL: Record<string, string> = {
 async function Log({ searchParams }: { searchParams: PageProps<"/admin/audit">["searchParams"] }) {
   const { branch } = await searchParams;
   const branchId = typeof branch === "string" ? branch : undefined;
+  const hide = await hideSuperAdmin();
   const [branches, rows] = await Promise.all([
     db.branch.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
-    db.auditLog.findMany({ where: { branchId }, orderBy: { createdAt: "desc" }, take: 300, include: { branch: { select: { name: true } } } }),
+    db.auditLog.findMany({ where: { branchId, ...hide }, orderBy: { createdAt: "desc" }, take: 300, include: { branch: { select: { name: true } } } }),
   ]);
   return (
     <>
