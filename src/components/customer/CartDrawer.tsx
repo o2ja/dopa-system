@@ -13,11 +13,12 @@ interface CartProps {
   lines: CartLine[];
   checkoutHref: string;
   canOrder: boolean;
+  onEdit?: (line: CartLine) => void; // reopen the options sheet for this line
 }
 
 const step = "grid size-10 place-items-center rounded-full transition-[background-color,transform] hover:bg-paper-2 active:scale-90";
 
-function CartLines({ slug, lines, onBrowse }: { slug: string; lines: CartLine[]; onBrowse?: () => void }) {
+function CartLines({ slug, lines, onBrowse, onEdit }: { slug: string; lines: CartLine[]; onBrowse?: () => void; onEdit?: (line: CartLine) => void }) {
   const setQty = useCart((s) => s.setQty);
   const list = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null);
@@ -53,10 +54,20 @@ function CartLines({ slug, lines, onBrowse }: { slug: string; lines: CartLine[];
             <li key={l.key} data-line={l.key} className="flex items-start gap-3 py-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{l.name}</p>
-                {(l.variantName || l.modNames.length > 0) && (
-                  <p className="mt-0.5 text-sm text-muted">{[l.variantName, ...l.modNames].filter(Boolean).join(" · ")}</p>
+                {l.variantName && <p className="mt-0.5 text-sm text-muted">{l.variantName}</p>}
+                {l.modNames.length > 0 && (
+                  <ul className="mt-0.5 text-sm text-ink-2">
+                    {l.modNames.map((m) => (
+                      <li key={m}>+ {m}</li>
+                    ))}
+                  </ul>
                 )}
                 {l.notes && <p className="mt-0.5 text-sm text-muted">&ldquo;{l.notes}&rdquo;</p>}
+                {onEdit && (
+                  <button type="button" onClick={() => onEdit(l)} className="-ms-1 mt-1 min-h-9 px-1 text-sm font-semibold text-navy underline decoration-navy/30 underline-offset-4 hover:decoration-navy">
+                    Edit {l.modNames.length || l.variantName ? "options" : "item"}
+                  </button>
+                )}
                 <p className="tabular mt-1.5 text-sm font-medium">{formatJOD(l.unitPrice * l.quantity)}</p>
               </div>
               <div className="flex shrink-0 items-center rounded-full border border-line" role="group" aria-label={`Quantity of ${l.name}`}>
@@ -105,7 +116,7 @@ export function CartColumn(props: CartProps) {
         {count > 0 && <span data-count className="tabular inline-block text-sm text-muted">{count} {count === 1 ? "item" : "items"}</span>}
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6">
-        <CartLines slug={props.slug} lines={props.lines} />
+        <CartLines slug={props.slug} lines={props.lines} onEdit={props.onEdit} />
       </div>
       {props.lines.length > 0 && (
         <div className="border-t border-line px-6 py-5">
@@ -124,7 +135,7 @@ export function CartDrawer({ onClose, ...props }: CartProps & { onClose: () => v
       onClose={onClose}
       footer={props.lines.length > 0 && <CartTotal lines={props.lines} checkoutHref={props.checkoutHref} canOrder={props.canOrder} />}
     >
-      <CartLines slug={props.slug} lines={props.lines} onBrowse={onClose} />
+      <CartLines slug={props.slug} lines={props.lines} onBrowse={onClose} onEdit={props.onEdit && ((l) => (onClose(), props.onEdit!(l)))} />
     </Sheet>
   );
 }

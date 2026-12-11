@@ -21,6 +21,7 @@ export interface CartLine {
 interface CartState {
   carts: Record<string, CartLine[]>; // keyed by branch slug so branches never mix
   add: (slug: string, line: Omit<CartLine, "key">) => void;
+  replace: (slug: string, key: string, line: Omit<CartLine, "key">) => void; // edit: same position, merges if it now matches another line
   setQty: (slug: string, key: string, quantity: number) => void;
   clear: (slug: string) => void;
 }
@@ -28,19 +29,23 @@ interface CartState {
 const lineKey = (l: Omit<CartLine, "key">) =>
   [l.menuItemId, l.variantId, [...l.modifierIds].sort().join("+"), l.notes.trim()].join("|");
 
+/** Pure cart math, exported for the self-check in cart.test.ts. */
+export function addLine(lines: CartLine[], line: Omit<CartLine, "key">, at = lines.length): CartLine[] {
+  const key = lineKey(line);
+  if (lines.some((l) => l.key === key)) return lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + line.quantity) } : l));
+  return [...lines.slice(0, at), { ...line, key }, ...lines.slice(at)];
+}
+export function replaceLine(lines: CartLine[], key: string, line: Omit<CartLine, "key">): CartLine[] {
+  const at = lines.findIndex((l) => l.key === key);
+  return at < 0 ? addLine(lines, line) : addLine(lines.filter((l) => l.key !== key), line, at);
+}
+
 export const useCart = create<CartState>()(
   persist(
     (set) => ({
       carts: {},
-      add: (slug, line) =>
-        set((s) => {
-          const key = lineKey(line);
-          const lines = s.carts[slug] ?? [];
-          const next = lines.some((l) => l.key === key)
-            ? lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + line.quantity) } : l))
-            : [...lines, { ...line, key }];
-          return { carts: { ...s.carts, [slug]: next } };
-        }),
+      add: (slug, line) => set((s) => ({ carts: { ...s.carts, [slug]: addLine(s.carts[slug] ?? [], line) } })),
+      replace: (slug, key, line) => set((s) => ({ carts: { ...s.carts, [slug]: replaceLine(s.carts[slug] ?? [], key, line) } })),
       setQty: (slug, key, quantity) =>
         set((s) => ({
           carts: {

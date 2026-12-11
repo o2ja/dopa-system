@@ -34,6 +34,7 @@ export function AddButton({ item, onChoose }: { item: ItemDTO; onChoose: (i: Ite
   return (
     <button
       type="button"
+      data-add
       aria-label={simple ? `Add ${item.name} to cart` : `Choose options for ${item.name}`}
       onClick={() => {
         onChoose(item);

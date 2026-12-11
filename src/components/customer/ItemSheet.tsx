@@ -9,24 +9,29 @@ import { defaultVariant, type ItemDTO } from "./types";
 
 const step = "grid size-12 place-items-center rounded-full transition-[background-color,transform] hover:bg-paper-2 active:scale-90";
 
+/** `initial`: editing a cart line; the sheet opens on its choices and the button saves instead of adding. */
 export function ItemSheet({
   item,
+  initial,
   canOrder,
   onAdd,
   onClose,
 }: {
   item: ItemDTO;
+  initial?: CartLine;
   canOrder: boolean;
   onAdd: (line: Omit<CartLine, "key">) => void;
   onClose: () => void;
 }) {
-  const [variantId, setVariantId] = useState(defaultVariant(item)?.id ?? null);
+  const [variantId, setVariantId] = useState(initial?.variantId ?? defaultVariant(item)?.id ?? null);
   const [picked, setPicked] = useState<Record<string, string[]>>(() =>
-    // A required single-choice group starts on its first option so the common case is one tap.
-    Object.fromEntries(item.groups.filter((g) => g.minSelect >= 1 && g.maxSelect === 1 && g.modifiers.length).map((g) => [g.id, [g.modifiers[0].id]])),
+    initial
+      ? Object.fromEntries(item.groups.map((g) => [g.id, g.modifiers.filter((m) => initial.modifierIds.includes(m.id)).map((m) => m.id)]))
+      : // A required single-choice group starts on its first option so the common case is one tap.
+        Object.fromEntries(item.groups.filter((g) => g.minSelect >= 1 && g.maxSelect === 1 && g.modifiers.length).map((g) => [g.id, [g.modifiers[0].id]])),
   );
-  const [qty, setQty] = useState(1);
-  const [notes, setNotes] = useState("");
+  const [qty, setQty] = useState(initial?.quantity ?? 1);
+  const [notes, setNotes] = useState(initial?.notes ?? "");
 
   const variant = item.variants.find((v) => v.id === variantId);
   const { unit, valid, mods } = useMemo(() => {
@@ -41,9 +46,6 @@ export function ItemSheet({
       }),
     };
   }, [item, picked, variant]);
-
-  const meal = item.variants.find((v) => v.name === "Meal");
-  const showUpsell = meal && variant?.name === "Regular";
 
   const toggle = (gid: string, mid: string, max: number) =>
     setPicked((p) => {
@@ -101,7 +103,7 @@ export function ItemSheet({
             className="flex h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-full bg-ink px-6 text-base font-semibold text-paper transition-[background-color,transform] active:scale-[0.98] enabled:hover:bg-ink-2 disabled:bg-line disabled:text-muted"
           >
             <span className="truncate">
-              {!item.available ? "Sold out today" : !canOrder ? "Branch closed" : missing ? `Choose ${missing.name}` : "Add to cart"}
+              {!item.available ? "Sold out today" : !canOrder ? "Branch closed" : missing ? `Choose ${missing.name}` : initial ? "Update item" : "Add to cart"}
             </span>
             <span className="tabular shrink-0">{formatJOD(unit * qty)}</span>
           </button>
@@ -139,16 +141,6 @@ export function ItemSheet({
               );
             })}
           </div>
-          {showUpsell && (
-            <button
-              type="button"
-              onClick={() => setVariantId(meal.id)}
-              className="mt-3 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-2 text-start transition-[border-color,transform] hover:border-ink/40 active:scale-[0.99]"
-            >
-              <span className="font-medium">Make it a meal</span>
-              <span className="tabular text-sm font-semibold text-gold-2">+{formatJOD(meal.price - (variant?.price ?? 0))}</span>
-            </button>
-          )}
         </fieldset>
       )}
 
@@ -186,7 +178,7 @@ export function ItemSheet({
                       {on && <Check className="size-3 text-paper" strokeWidth={3} />}
                     </span>
                     <span className="flex-1 font-medium">{m.name}</span>
-                    {m.price > 0 && <span className="tabular text-sm text-muted">+{formatJOD(m.price)}</span>}
+                    <span className="tabular text-sm text-muted">{m.price > 0 ? `+${formatJOD(m.price)}` : "Free"}</span>
                   </button>
                 );
               })}

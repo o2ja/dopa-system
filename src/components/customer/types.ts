@@ -71,10 +71,10 @@ export interface OrderDTO {
 
 // ?section= deep links (the counter QR codes in Admin > QR codes). Values are prep stations.
 export const SECTIONS = [
-  { id: "all", label: "Full menu" },
-  { id: "coffee", label: "Barista" },
-  { id: "kitchen", label: "Restaurant" },
-  { id: "pizza", label: "Pizza" }, // its tabs show Manakeesh + Pizza
+  { id: "all", label: "All" },
+  { id: "coffee", label: "Drinks" },
+  { id: "kitchen", label: "Food" },
+  { id: "pizza", label: "Pizza & Manakeesh" },
 ] as const;
 export type Section = (typeof SECTIONS)[number]["id"];
 export const toSection = (v: unknown): Section => SECTIONS.find((s) => s.id === v)?.id ?? "all";
