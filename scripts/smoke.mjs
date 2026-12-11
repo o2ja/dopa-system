@@ -53,7 +53,12 @@ for (const p of ["/admin", "/admin/users", "/admin/audit", "/admin/shifts", "/po
 for (const p of ["/admin/menu", "/admin/branches", "/admin/qr"]) assert.equal(new URL((await O(p)).location ?? "/x", B).pathname, "/admin", `owner blocked ${p}`);
 assert.equal((await O("/api/admin/items", { method: "POST", body: "{}" })).status, 403, "owner menu api blocked");
 const superId = (await db.user.findUniqueOrThrow({ where: { username: "superadmin" } })).id;
-assert.equal((await O(`/api/admin/users/${superId}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) })).status, 403, "owner can't touch the super admin");
+assert.equal((await O(`/api/admin/users/${superId}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) })).status, 404, "owner can't touch the super admin (answers like a missing user)");
+assert.equal((await O("/api/admin/users", { method: "POST", body: JSON.stringify({ name: "X", username: "probe.x", password: "abcdefgh1", role: "SUPER_ADMIN" }) })).status, 400, "owner can't name the super admin role");
+for (const page of ["/admin/users", "/admin/audit", "/admin"]) {
+  const html = await (await fetch(B + page, { headers: { cookie: owner.cookie } })).text();
+  assert.ok(!/super.?admin/i.test(html), `${page}: no trace of the super admin for owners`);
+}
 assert.equal(new URL((await CA("/admin")).location, B).pathname, "/pos", "cashier bounced from admin");
 assert.equal((await CA("/api/admin/items", { method: "POST", body: "{}" })).status, 403);
 assert.equal((await CA("/pos")).status, 200, "cashier pos");

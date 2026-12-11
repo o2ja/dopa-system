@@ -1,4 +1,4 @@
-import { canManage, currentUser, ROLES, type Role } from "@/lib/auth";
+import { canManage, currentUser, visibleRoles, type Role } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Invalid, oneOf, str, type Body } from "../_util";
 
@@ -24,13 +24,14 @@ export async function actor() {
   return me;
 }
 
+/** A target the actor may not manage answers like a missing user, so owners can't probe for the super admin. */
 export function assertCanManage(me: { role: Role }, target: Role) {
-  if (!canManage(me.role, target)) throw new Invalid(me.role === "OWNER" ? "Only the super admin can manage that account" : "Forbidden", 403);
+  if (!canManage(me.role, target)) throw new Invalid("Not found", 404);
 }
 
-/** Role + branch pair: cashiers must have a branch, owners and the super admin see all branches. */
-export async function roleAndBranch(b: Body) {
-  const role = oneOf<Role>(b, "role", "Role", ROLES)!;
+/** Role + branch pair: cashiers must have a branch, owners and the super admin see all branches. Owners can't even name SUPER_ADMIN. */
+export async function roleAndBranch(b: Body, me: { role: Role }) {
+  const role = oneOf<Role>(b, "role", "Role", visibleRoles(me.role))!;
   if (role !== "CASHIER") return { role, branchId: null };
   const branchId = typeof b.branchId === "string" ? b.branchId : "";
   if (!(await db.branch.findUnique({ where: { id: branchId } }))) throw new Invalid("Choose the cashier's branch");

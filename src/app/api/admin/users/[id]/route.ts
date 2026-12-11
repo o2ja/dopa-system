@@ -20,8 +20,7 @@ export const PATCH = guard(async (req: Request, ctx: RouteContext<"/api/admin/us
   if (b.name !== undefined) data.name = str(b, "name", "Name", { max: 60 });
   if (b.username !== undefined) data.username = username(b);
   if (b.role !== undefined) {
-    Object.assign(data, await roleAndBranch(b));
-    assertCanManage(me, data.role as Role);
+    Object.assign(data, await roleAndBranch(b, me));
   }
   if (b.isActive !== undefined) data.isActive = bool(b, "isActive");
   if (b.password !== undefined) data.passwordHash = await hashPassword(password(b));

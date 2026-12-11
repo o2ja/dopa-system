@@ -44,6 +44,8 @@ export const revokeOtherSessions = (userId: string, token: string) => db.session
 
 /** Account hierarchy: the super admin manages everyone; owners manage owners and cashiers, never the super admin; cashiers manage nobody. Checked server-side on every user write. */
 export const canManage = (actor: Role, target: Role) => actor === "SUPER_ADMIN" || (actor === "OWNER" && target !== "SUPER_ADMIN");
+/** Roles a viewer may see or assign. Only the super admin ever learns the SUPER_ADMIN role exists. */
+export const visibleRoles = (viewer: Role): Role[] => (viewer === "SUPER_ADMIN" ? ROLES : ROLES.filter((r) => r !== "SUPER_ADMIN"));
 
 /**
  * Resolves a cookie token to its user. `renewed` is set when a remembered session was slid forward
