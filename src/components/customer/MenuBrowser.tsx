@@ -2,9 +2,9 @@
 
 import { Search } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { formatJOD } from "@/lib/money";
-import { prefersReduced } from "./motion";
+import { MENU_LIST_ID, MenuNav, useMenuNav } from "./MenuNav";
 import { AddButton, useOrdering } from "./ordering";
 import { photoFor } from "./showcase";
 import { fromPrice, type BranchDTO, type CategoryDTO } from "./types";
@@ -15,60 +15,26 @@ const isSize = (n: string) => !/^one\s*size$/i.test(n.trim());
 export function MenuBrowser({ branch, categories, initialCategory }: { branch: BranchDTO; categories: CategoryDTO[]; initialCategory?: string }) {
   const { choose, sheet } = useOrdering(branch);
   const [query, setQuery] = useState("");
-  const start = categories.find((c) => c.id === initialCategory)?.id ?? categories[0]?.id;
-  const [active, setActive] = useState(start);
-  const lock = useRef(0); // ignore scroll-spy while a tab click is scrolling
+  const nav = useMenuNav(categories, "all", initialCategory);
   const q = norm(query);
 
+  // Search looks across the whole menu; otherwise one category at a time.
   const visible = useMemo(
-    () => categories
-      .map((c) => ({ ...c, items: q ? c.items.filter((i) => norm(i.name).includes(q) || norm(i.description).includes(q)) : c.items }))
-      .filter((c) => c.items.length),
-    [categories, q],
+    () =>
+      q
+        ? categories
+            .map((c) => ({ ...c, items: c.items.filter((i) => norm(i.name).includes(q) || i.nameAr.includes(query.trim()) || norm(i.description).includes(q)) }))
+            .filter((c) => c.items.length)
+        : nav.active ? [nav.active] : [],
+    [categories, q, query, nav.active],
   );
-
-  const scrollTo = (id: string, smooth: boolean) =>
-    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: smooth && !prefersReduced() ? "smooth" : "auto", block: "start" });
-
-  // ?category= deep link: jump there once on mount.
-  useEffect(() => {
-    if (initialCategory && start) scrollTo(start, false);
-  }, [initialCategory, start]);
-
-  useEffect(() => {
-    const els = visible.map((c) => document.getElementById(`cat-${c.id}`)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && Date.now() > lock.current && setActive(e.target.id.slice(4))),
-      { rootMargin: "-160px 0px -65% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [visible]);
-
-  // Keep the active tab in view inside the horizontal strip.
-  useEffect(() => {
-    document.querySelector(`[data-tab="${active}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReduced() ? "auto" : "smooth" });
-  }, [active]);
 
   return (
     <div>
       <div className="sticky top-[4.25rem] z-30 -mx-4 bg-cream md:-mx-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-2 md:flex-row md:items-center md:gap-6 md:px-6">
-          <nav aria-label="Menu categories" className="scroll-thin flex min-w-0 flex-1 gap-1 overflow-x-auto">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                data-tab={c.id}
-                aria-current={!query.trim() && active === c.id} // no active tab while searching
-                onClick={() => { setActive(c.id); lock.current = Date.now() + 900; setQuery(""); scrollTo(c.id, true); }}
-                className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-espresso after:transition-transform after:duration-300 hover:text-espresso-2 focus-visible:outline-2 focus-visible:outline-espresso aria-[current=true]:text-espresso-2 aria-[current=true]:after:scale-x-100"
-              >
-                {c.name}
-              </button>
-            ))}
-          </nav>
-          <label className="relative mx-2 mb-2 block md:mx-0 md:mb-0 md:w-72">
+          <MenuNav nav={nav} className="min-w-0 flex-1 px-2 pt-2 md:px-0" />
+          <label className="relative mx-2 mb-2 block md:mx-0 md:mb-0 md:w-72 md:self-end">
             <span className="sr-only">Search the menu</span>
             <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
@@ -90,8 +56,9 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
 
       {visible.length === 0 && <p role="status" className="py-20 text-center text-muted">Nothing matches &ldquo;{query}&rdquo;.</p>}
 
+      <div id={MENU_LIST_ID} className="scroll-mt-56">
       {visible.map((c) => (
-        <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-40 pt-12">
+        <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="pt-8">
           <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 id={`h-${c.id}`} className="font-display text-3xl font-extrabold tracking-tight text-espresso-2">{c.name}</h2>
             {c.nameAr && <span lang="ar" className="text-lg text-ink-2">{c.nameAr}</span>}
@@ -133,6 +100,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
           </ul>
         </section>
       ))}
+      </div>
       {sheet}
     </div>
   );

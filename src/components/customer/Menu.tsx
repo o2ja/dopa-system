@@ -1,18 +1,20 @@
 "use client";
 
-import { ArrowLeft, Phone, Plus, Search } from "lucide-react";
+import { ArrowLeft, Phone, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatJOD } from "@/lib/money";
-import { cartCount, cartTotal, useCart, useCartLines, useHydrated } from "@/store/cart";
+import { cartCount, cartTotal, useCart, useCartLines, useHydrated, type CartLine } from "@/store/cart";
 import { PHONE, PHONE_LABEL, placeOf, StatusBadge } from "./Brand";
 import { photoFor } from "./showcase";
 import { CartColumn, CartDrawer } from "./CartDrawer";
 import { hoursLabel } from "./hours";
 import { ItemSheet } from "./ItemSheet";
+import { MENU_LIST_ID, MenuNav, useMenuNav } from "./MenuNav";
+import { AddButton } from "./ordering";
 import { gsap, prefersReduced, useGSAP } from "./motion";
-import { defaultVariant, fromPrice, isSimple, SECTIONS, type BranchDTO, type CategoryDTO, type ItemDTO, type Section } from "./types";
+import { defaultVariant, fromPrice, isSimple, type BranchDTO, type CategoryDTO, type ItemDTO, type Section } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
 
@@ -43,40 +45,28 @@ export function Menu({ branch, categories, table, section: initialSection = "all
   const stored = useCartLines(branch.slug);
   const lines = hydrated ? stored : [];
   const add = useCart((s) => s.add);
+  const replace = useCart((s) => s.replace);
 
   const [query, setQuery] = useState("");
-  const [section, setSection] = useState<Section>(initialSection);
-  const inSection = (c: CategoryDTO) => section === "all" || c.station === section;
-  const [active, setActive] = useState<string | undefined>((categories.find(inSection) ?? categories[0])?.id);
-  const [open, setOpen] = useState<ItemDTO | null>(null);
+  const nav = useMenuNav(categories, initialSection);
+  const [open, setOpen] = useState<{ item: ItemDTO; line?: CartLine } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const searchRef = useRef<HTMLInputElement>(null);
   const prevCount = useRef(0);
 
   const q = norm(query);
-  // Search looks across the whole menu; otherwise only the chosen section is shown.
+  // Search looks across the whole menu; otherwise one category at a time.
   const visible = useMemo(
     () =>
-      categories
-        .filter((c) => q || section === "all" || c.station === section)
-        .map((c) => ({ ...c, items: q ? c.items.filter((i) => norm(i.name).includes(q) || i.nameAr.includes(query.trim()) || norm(i.description).includes(q)) : c.items }))
-        .filter((c) => c.items.length),
-    [categories, q, query, section],
+      q
+        ? categories
+            .map((c) => ({ ...c, items: c.items.filter((i) => norm(i.name).includes(q) || i.nameAr.includes(query.trim()) || norm(i.description).includes(q)) }))
+            .filter((c) => c.items.length)
+        : nav.active ? [nav.active] : [],
+    [categories, q, query, nav.active],
   );
-  const sections = SECTIONS.filter((s) => s.id === "all" || categories.some((c) => c.station === s.id));
-
-  const pickSection = (s: Section) => {
-    setSection(s);
-    setQuery("");
-    setActive(categories.find((c) => s === "all" || c.station === s)?.id);
-    const url = new URL(location.href);
-    if (s === "all") url.searchParams.delete("section");
-    else url.searchParams.set("section", s);
-    history.replaceState(history.state, "", url);
-    window.scrollTo({ top: 0 });
-  };
+  const itemById = useMemo(() => new Map(categories.flatMap((c) => c.items).map((i) => [i.id, i])), [categories]);
 
   const checkoutHref = `/b/${branch.slug}/checkout${table ? `?table=${table}` : ""}`;
   const count = cartCount(lines);
@@ -93,20 +83,6 @@ export function Menu({ branch, categories, table, section: initialSection = "all
     { scope: root, dependencies: [count] },
   );
 
-  useEffect(() => {
-    const els = visible.map((c) => document.getElementById(`cat-${c.id}`)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id.slice(4))),
-      { rootMargin: "-150px 0px -65% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [visible]);
-
-  useEffect(() => {
-    if (active) tabRefs.current[active]?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, [active]);
-
   // Desktop ergonomics: "/" jumps to search, like most menu/command UIs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -119,11 +95,6 @@ export function Menu({ branch, categories, table, section: initialSection = "all
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const goto = (id: string) => {
-    setActive(id);
-    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "start" });
-  };
 
   const addLine = (item: ItemDTO, line: Parameters<typeof add>[1]) => {
     add(branch.slug, line);
@@ -138,7 +109,12 @@ export function Menu({ branch, categories, table, section: initialSection = "all
     });
   };
 
-  const cartProps = { slug: branch.slug, lines, checkoutHref, canOrder };
+  // Cart "Edit": reopen the options sheet prefilled; saving replaces the line.
+  const editLine = (line: CartLine) => {
+    const item = itemById.get(line.menuItemId);
+    if (item) setOpen({ item, line });
+  };
+  const cartProps = { slug: branch.slug, lines, checkoutHref, canOrder, onEdit: editLine };
 
   return (
     <div ref={root} className="flex flex-1 flex-col">
@@ -159,42 +135,7 @@ export function Menu({ branch, categories, table, section: initialSection = "all
             <span className="tabular hidden sm:inline">{PHONE_LABEL}</span>
           </a>
         </div>
-        {sections.length > 2 && (
-          <nav aria-label="Menu sections" className="mx-auto max-w-7xl">
-            <div className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-1 md:px-8">
-              {sections.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={section === s.id}
-                  onClick={() => pickSection(s.id)}
-                  className="min-h-10 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 transition-colors hover:border-ink/40 aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-cream"
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </nav>
-        )}
-        <nav aria-label="Menu categories" className="mx-auto max-w-7xl">
-          <div className="scroll-thin flex gap-1 overflow-x-auto px-2 md:px-6">
-            {visible.map((c) => (
-              <button
-                key={c.id}
-                ref={(el) => {
-                  tabRefs.current[c.id] = el;
-                }}
-                type="button"
-                aria-current={active === c.id}
-                onClick={() => goto(c.id)}
-                className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300 hover:text-ink aria-[current=true]:text-ink aria-[current=true]:after:scale-x-100"
-              >
-                {c.name}
-                {c.nameAr && <span lang="ar" className="ms-1.5 text-xs font-normal opacity-70">{c.nameAr}</span>}
-              </button>
-            ))}
-          </div>
-        </nav>
+        <MenuNav nav={nav} className="mx-auto max-w-7xl px-4 pt-1 md:px-8" />
       </header>
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 md:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
@@ -230,18 +171,20 @@ export function Menu({ branch, categories, table, section: initialSection = "all
             </div>
           )}
 
+          <div id={MENU_LIST_ID} className="scroll-mt-48">
           {visible.map((c) => (
-            <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-32 pt-12">
+            <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="pt-8">
               <h2 id={`h-${c.id}`} className="mb-6 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
                 {c.name} {c.nameAr && <span lang="ar" className="font-sans text-xl font-normal text-muted">{c.nameAr}</span>}
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {c.items.map((item) => (
-                  <ItemCard key={item.id} item={item} photo={photoFor(item, c.name)} canOrder={canOrder} onOpen={() => setOpen(item)} onQuickAdd={() => quickAdd(item)} />
+                  <ItemCard key={item.id} item={item} photo={photoFor(item, c.name)} canOrder={canOrder} onOpen={() => setOpen({ item })} onQuickAdd={() => quickAdd(item)} />
                 ))}
               </ul>
             </section>
           ))}
+          </div>
         </main>
 
         <aside className="hidden lg:block">
@@ -271,7 +214,16 @@ export function Menu({ branch, categories, table, section: initialSection = "all
         </button>
       </div>
 
-      {open && <ItemSheet item={open} canOrder={canOrder} onAdd={(line) => addLine(open, line)} onClose={() => setOpen(null)} />}
+      {open && (
+        <ItemSheet
+          key={open.line?.key ?? open.item.id}
+          item={open.item}
+          initial={open.line}
+          canOrder={canOrder}
+          onAdd={(line) => (open.line ? replace(branch.slug, open.line.key, line) : addLine(open.item, line))}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {cartOpen && <CartDrawer {...cartProps} onClose={() => setCartOpen(false)} />}
     </div>
   );
@@ -292,7 +244,6 @@ function Notice({ dot, title, text }: { dot: string; title: string; text: string
 function ItemCard({ item, photo, canOrder, onOpen, onQuickAdd }: { item: ItemDTO; photo: string | null; canOrder: boolean; onOpen: () => void; onQuickAdd: () => void }) {
   const { price, from } = fromPrice(item);
   const sold = !item.available;
-  const simple = isSimple(item);
   return (
     <li data-item={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-colors ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
       <button type="button" onClick={onOpen} disabled={sold} className="group flex flex-1 items-start gap-4 rounded-t-card p-5 pb-3 text-start disabled:cursor-not-allowed">
@@ -315,17 +266,7 @@ function ItemCard({ item, photo, canOrder, onOpen, onQuickAdd }: { item: ItemDTO
         <span className="tabular font-semibold">
           {sold ? <span className="text-wine">Sold out today</span> : <>{from && <span className="me-1.5 text-sm font-normal text-muted">from</span>}{formatJOD(price)}</>}
         </span>
-        {!sold && canOrder && (
-          <button
-            type="button"
-            data-add
-            aria-label={simple ? `Add ${item.name} to cart` : `Choose options for ${item.name}`}
-            onClick={simple ? onQuickAdd : onOpen}
-            className="grid size-11 place-items-center rounded-full border border-line transition-[background-color,border-color,color] hover:border-navy hover:bg-navy hover:text-cream active:bg-navy-2"
-          >
-            <Plus className="size-5" />
-          </button>
-        )}
+        {!sold && canOrder && <AddButton item={item} onChoose={(i) => (isSimple(i) ? onQuickAdd() : onOpen())} />}
       </div>
     </li>
   );
