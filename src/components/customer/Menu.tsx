@@ -14,7 +14,7 @@ import { ItemSheet } from "./ItemSheet";
 import { MENU_LIST_ID, MenuNav, useMenuNav } from "./MenuNav";
 import { AddButton } from "./ordering";
 import { gsap, prefersReduced, useGSAP } from "./motion";
-import { defaultVariant, fromPrice, isSimple, type BranchDTO, type CategoryDTO, type ItemDTO, type Section } from "./types";
+import { canOrder as canOrderAt, defaultVariant, fromPrice, isSimple, type BranchDTO, type CategoryDTO, type ItemDTO, type Section } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
 
@@ -40,7 +40,7 @@ function flyToCart(itemId: string) {
 }
 
 export function Menu({ branch, categories, table, section: initialSection = "all" }: { branch: BranchDTO; categories: CategoryDTO[]; table: number | null; section?: Section }) {
-  const canOrder = branch.isOpen;
+  const canOrder = canOrderAt(branch);
   const hydrated = useHydrated();
   const stored = useCartLines(branch.slug);
   const lines = hydrated ? stored : [];
@@ -126,7 +126,7 @@ export function Menu({ branch, categories, table, section: initialSection = "all
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-xl font-extrabold leading-tight tracking-tight md:text-2xl">{placeOf(branch).title}</h1>
             <p className="flex items-center gap-3 text-sm text-muted">
-              <StatusBadge open={canOrder} />
+              <StatusBadge open={branch.isOpen} />
               <span className="tabular">{hoursLabel(branch.hours)}</span>
             </p>
           </div>
@@ -140,8 +140,10 @@ export function Menu({ branch, categories, table, section: initialSection = "all
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 md:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
         <main className="pb-32 lg:pb-24">
-          {!canOrder ? (
+          {!branch.isOpen ? (
             <Notice dot="bg-wine" title="This branch is closed right now" text={`You can browse the menu. Ordering opens again during opening hours (${hoursLabel(branch.hours)}).`} />
+          ) : !canOrder ? (
+            <Notice dot="bg-gold" title={branch.orderingPausedMessage} text="You can still browse the full menu." />
           ) : table ? (
             <Notice dot="bg-sage" title={`Table ${table}`} text="We'll bring your order to your table. Pay the team with cash, card or CliQ." />
           ) : (
@@ -179,7 +181,7 @@ export function Menu({ branch, categories, table, section: initialSection = "all
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {c.items.map((item) => (
-                  <ItemCard key={item.id} item={item} photo={photoFor(item, c.name)} canOrder={canOrder} onOpen={() => setOpen({ item })} onQuickAdd={() => quickAdd(item)} />
+                  <ItemCard key={item.id} item={item} photo={branch.showMenuImages ? photoFor(item, c.name) : null} canOrder={canOrder} onOpen={() => setOpen({ item })} onQuickAdd={() => quickAdd(item)} />
                 ))}
               </ul>
             </section>

@@ -20,6 +20,12 @@ model Branch {
   hours            String   @default("") // e.g. "08:00-24:00"
   isOpen           Boolean  @default(true) // accepting online orders right now
   isActive         Boolean  @default(true) // launched: false hides it from the website, QR codes and online orders (POS still works)
+  onlineOrderingEnabled Boolean @default(true) // false: the website menu stays browsable but checkout is off (POS unaffected)
+  orderingPausedMessage String  @default("") // banner while online ordering is off; empty = default text
+  cashEnabled      Boolean  @default(true) // website: pay in store (cash or card machine at the counter)
+  cliqEnabled      Boolean  @default(true) // website: CliQ transfer + receipt upload, held until a cashier approves
+  cardEnabled      Boolean  @default(false) // website: online Visa / card gateway; needs the branch's PAYMENT_API_KEY
+  showMenuImages   Boolean  @default(false) // menu photos on the website; image files and imageUrl are kept either way
   cliqAlias        String // shown to in-store customers paying with CliQ
   cliqName         String   @default("")
   coffeePrinterIp  String   @default("")

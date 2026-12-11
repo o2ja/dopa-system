@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Printer, RotateCw } from "lucide-react";
 import { api } from "./api";
 import { btn, Field, iconBtn, inputCls, Notice, Toggle } from "./ui";
+import { ORDERING_PAUSED_TEXT } from "@/types";
 import { IPV4 } from "./validate";
 
 export interface BranchData {
@@ -16,6 +17,12 @@ export interface BranchData {
   hours: string;
   isOpen: boolean;
   isActive: boolean;
+  onlineOrderingEnabled: boolean;
+  orderingPausedMessage: string;
+  cashEnabled: boolean;
+  cliqEnabled: boolean;
+  cardEnabled: boolean;
+  showMenuImages: boolean;
   cliqAlias: string;
   cliqName: string;
   coffeePrinterIp: string;
@@ -130,6 +137,25 @@ export function BranchEditor({ branch, jobs }: { branch: BranchData; jobs: JobRo
               <input className={inputCls} value={f.cliqName} onChange={(e) => set("cliqName", e.target.value)} />
             </Field>
           </div>
+
+          <fieldset className="space-y-3 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold">Website ordering</legend>
+            <Toggle checked={f.onlineOrderingEnabled} onChange={(v) => set("onlineOrderingEnabled", v)} label={f.onlineOrderingEnabled ? "Online ordering on" : "Online ordering paused (menu stays browsable)"} />
+            {!f.onlineOrderingEnabled && (
+              <Field label="Paused message" hint="Shown on the website. Empty = default text.">
+                <input className={inputCls} maxLength={160} placeholder={ORDERING_PAUSED_TEXT} value={f.orderingPausedMessage} onChange={(e) => set("orderingPausedMessage", e.target.value)} />
+              </Field>
+            )}
+            <div className="flex flex-wrap gap-x-6 border-t border-line pt-3">
+              <Toggle checked={f.cashEnabled} onChange={(v) => set("cashEnabled", v)} label="Cash / pay in store" />
+              <Toggle checked={f.cliqEnabled} onChange={(v) => set("cliqEnabled", v)} label="CliQ (receipt + cashier approval)" />
+              <Toggle checked={f.cardEnabled} onChange={(v) => set("cardEnabled", v)} label="Visa / card online" />
+            </div>
+            {f.cardEnabled && <p className="text-xs text-muted">Online card needs this branch&apos;s payment gateway keys on the server, or card checkouts can&apos;t complete.</p>}
+            <div className="border-t border-line pt-3">
+              <Toggle checked={f.showMenuImages} onChange={(v) => set("showMenuImages", v)} label={f.showMenuImages ? "Menu photos shown" : "Menu photos hidden (text-only menu, photos kept)"} />
+            </div>
+          </fieldset>
 
           <fieldset className="grid gap-4 sm:grid-cols-2">
             <legend className="mb-3 text-sm font-semibold">Printer IPs (IPv4, port 9100)</legend>

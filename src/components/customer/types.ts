@@ -8,6 +8,12 @@ export interface BranchDTO {
   phone: string;
   hours: string;
   isOpen: boolean;
+  onlineOrderingEnabled: boolean;
+  orderingPausedMessage: string;
+  cashEnabled: boolean;
+  cliqEnabled: boolean;
+  cardEnabled: boolean;
+  showMenuImages: boolean;
   cliqAlias: string;
   cliqName: string;
   tableCount: number;
@@ -78,6 +84,9 @@ export const SECTIONS = [
 ] as const;
 export type Section = (typeof SECTIONS)[number]["id"];
 export const toSection = (v: unknown): Section => SECTIONS.find((s) => s.id === v)?.id ?? "all";
+
+/** The website takes orders only while the branch is open and online ordering is on (DB switches, Admin > Branches). */
+export const canOrder = (b: BranchDTO) => b.isOpen && b.onlineOrderingEnabled;
 
 export const TERMINAL_STATUSES: OrderStatus[] = ["completed", "rejected", "cancelled"];
 

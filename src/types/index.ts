@@ -15,13 +15,8 @@ export type OrderStatus =
   | "voided";
 export type PaymentMethod = "cash" | "cliq" | "card";
 
-/**
- * Online Visa/Mastercard checkout for pickup orders. Off for launch: the gateway code (src/lib/payments.ts,
- * /api/payments/*) stays wired, and pickup orders are paid at the counter (cash, card machine or CliQ).
- * Flip to true once the merchant account is live.
- */
-export const ONLINE_CARD_ENABLED = false;
-export const ONLINE_CARD_NOTICE = "Online Visa payment is currently unavailable (Coming Soon)";
+/** Website ordering switches live per branch in the DB (Admin > Branches & settings); this is the default paused banner. */
+export const ORDERING_PAUSED_TEXT = "Online ordering is currently paused — please order in-store";
 export type PaymentStatus = "unpaid" | "pending_verification" | "paid" | "rejected";
 
 /** Local OCR pre-check of a CliQ receipt. Advisory only: the cashier still decides. */
@@ -42,7 +37,7 @@ export type CategoryKind = "coffee" | "restaurant";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: "Awaiting payment",
-  pending_verification: "Awaiting payment",
+  pending_verification: "Checking CliQ transfer",
   received: "Received",
   preparing: "Preparing",
   ready: "Ready",

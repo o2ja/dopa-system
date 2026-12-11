@@ -103,7 +103,7 @@ export function ItemSheet({
             className="flex h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-full bg-ink px-6 text-base font-semibold text-paper transition-[background-color,transform] active:scale-[0.98] enabled:hover:bg-ink-2 disabled:bg-line disabled:text-muted"
           >
             <span className="truncate">
-              {!item.available ? "Sold out today" : !canOrder ? "Branch closed" : missing ? `Choose ${missing.name}` : initial ? "Update item" : "Add to cart"}
+              {!item.available ? "Sold out today" : !canOrder ? "Not taking orders" : missing ? `Choose ${missing.name}` : initial ? "Update item" : "Add to cart"}
             </span>
             <span className="tabular shrink-0">{formatJOD(unit * qty)}</span>
           </button>

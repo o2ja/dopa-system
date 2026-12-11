@@ -11,6 +11,7 @@ import { PHONE, PHONE_LABEL } from "./Brand";
 
 const FLOW: { status: OrderStatus; hint: string }[] = [
   { status: "pending_payment", hint: "Complete your card payment to send the order to the team" },
+  { status: "pending_verification", hint: "The cashier is checking your CliQ transfer, then it goes to the kitchen" },
   { status: "received", hint: "Your order has reached the team" },
   { status: "preparing", hint: "We're preparing your order now" },
   { status: "ready", hint: "Your order is ready" },
@@ -68,7 +69,8 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
     };
   }, [initial.id, terminal]);
 
-  const steps = order.status === "pending_payment" ? FLOW : FLOW.slice(1);
+  // A pending step only shows while the order is in it.
+  const steps = FLOW.filter((s) => s.status === order.status || !s.status.startsWith("pending_"));
   const idx = steps.findIndex((s) => s.status === order.status);
   const dead = order.status === "rejected" || order.status === "cancelled";
   const ready = order.status === "ready";
