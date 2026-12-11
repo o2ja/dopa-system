@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cartCount, useCartLines, useHydrated } from "@/store/cart";
 import { CartDrawer } from "./CartDrawer";
-import type { BranchDTO } from "./types";
+import { canOrder, type BranchDTO } from "./types";
 
 const links = [
   { href: "/", label: "Home", section: "" },
@@ -127,7 +127,7 @@ export function SiteNav({ branch }: { branch: BranchDTO | null }) {
           slug={branch.slug}
           lines={lines}
           checkoutHref={`/b/${branch.slug}/checkout`}
-          canOrder={branch.isOpen}
+          canOrder={canOrder(branch)}
           onClose={() => setCartOpen(false)}
         />
       )}

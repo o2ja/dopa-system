@@ -7,7 +7,7 @@ import { formatJOD } from "@/lib/money";
 import { MENU_LIST_ID, MenuNav, useMenuNav } from "./MenuNav";
 import { AddButton, useOrdering } from "./ordering";
 import { photoFor } from "./showcase";
-import { fromPrice, type BranchDTO, type CategoryDTO } from "./types";
+import { canOrder, fromPrice, type BranchDTO, type CategoryDTO } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
 const isSize = (n: string) => !/^one\s*size$/i.test(n.trim());
@@ -48,9 +48,9 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
         </div>
       </div>
 
-      {!branch.isOpen && (
+      {!canOrder(branch) && (
         <p role="status" className="mt-6 rounded-card bg-cream-2 p-4 text-ink-2">
-          {branch.name} is closed right now. You can browse the menu; ordering opens during opening hours.
+          {branch.isOpen ? branch.orderingPausedMessage : `${branch.name} is closed right now. You can browse the menu; ordering opens during opening hours.`}
         </p>
       )}
 
@@ -70,7 +70,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
               const sold = !item.available;
               const sizes = item.variants.filter((v) => isSize(v.name));
               const meal = item.groups.some((g) => g.modifiers.some((m) => /meal/i.test(m.name)));
-              const photo = photoFor(item, c.name);
+              const photo = branch.showMenuImages ? photoFor(item, c.name) : null;
               return (
                 <li key={item.id} className={`group flex overflow-hidden rounded-card bg-card transition-transform duration-300 ${sold ? "opacity-60" : "motion-safe:hover:-translate-y-0.5"}`}>
                   {photo && (
@@ -91,7 +91,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                     <span className="tabular whitespace-nowrap font-semibold">
                       {sold ? <span className="text-wine">Sold out today</span> : <>{from && <span className="me-1.5 text-sm font-normal text-muted">from</span>}{formatJOD(price)}</>}
                     </span>
-                    {!sold && branch.isOpen && <AddButton item={item} onChoose={choose} />}
+                    {!sold && canOrder(branch) && <AddButton item={item} onChoose={choose} />}
                   </div>
                   </div>
                 </li>

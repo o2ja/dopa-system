@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { db } from "@/lib/db";
 import { verifyWebhook, webhookOrderId } from "@/lib/payments";
 import { dispatchPrintJobs } from "@/lib/print-dispatcher";
-import { ONLINE_CARD_ENABLED, type CreateOrderInput, type OrderItemModifier, type OrderStatus, type PaymentStatus } from "@/types";
+import { verifyReceipt } from "@/lib/receipt-ocr";
+import { ORDERING_PAUSED_TEXT, type CreateOrderInput, type OrderItemModifier, type OrderStatus, type PaymentStatus } from "@/types";
 
 export class OrderError extends Error {
   constructor(message: string, public status = 400) {
@@ -19,11 +21,10 @@ const startOfToday = () => {
  * Single source of truth for creating orders (customer site, QR and POS).
  * Recomputes every price server-side and enforces Quick 86.
  * - pos: paid on the spot, goes straight to "preparing" and prints (cash opens the drawer).
- * - qr (seated table): cash / card / cliq collected at the table. Goes straight to "received" (Incoming orders),
- *   unpaid, and prints right away; staff mark it paid from the queue.
- * - pickup, ONLINE_CARD_ENABLED=false (launch): paid at the counter; "received" + unpaid, printed once staff accept it.
- * - pickup, ONLINE_CARD_ENABLED: online card only. Created as pending_payment (hidden from POS, no print) until the payment
- *   webhook calls settlePayment, which makes it "received"; it prints once staff accept it (fake-order guard).
+ * - website (qr table / pickup), gated per branch by onlineOrderingEnabled and the cash/cliq/card switches:
+ *   - cash (pay in store): "received" + unpaid. qr prints right away; pickup prints once staff accept it.
+ *   - cliq: needs the uploaded transfer receipt. "pending_verification", never printed until a cashier approves (verifyOrder).
+ *   - card: online gateway. "pending_payment" (hidden from POS, no print) until the webhook calls settlePayment.
  */
 export async function createOrder(input: CreateOrderInput) {
   const { branchId, source, paymentMethod } = input;
@@ -31,13 +32,17 @@ export async function createOrder(input: CreateOrderInput) {
   if (!["cash", "cliq", "card"].includes(paymentMethod)) throw new OrderError("Invalid payment method");
   if (!Array.isArray(input.items) || input.items.length === 0) throw new OrderError("Your cart is empty");
   if (input.items.length > 50) throw new OrderError("Too many items in one order");
-  const payOnline = source === "pickup" && ONLINE_CARD_ENABLED; // otherwise pickup is paid at the counter like a table order
-  if (payOnline && paymentMethod !== "card") throw new OrderError("Pickup orders are paid online by card");
+  const web = source !== "pos";
 
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
-  if (source !== "pos" && !branch.isActive) throw new OrderError("This branch is not taking online orders yet", 404);
-  if (source !== "pos" && !branch.isOpen) throw new OrderError("This branch is closed right now");
+  if (web && !branch.isActive) throw new OrderError("This branch is not taking online orders yet", 404);
+  if (web && !branch.isOpen) throw new OrderError("This branch is closed right now");
+  if (web && !branch.onlineOrderingEnabled) throw new OrderError(branch.orderingPausedMessage || ORDERING_PAUSED_TEXT, 403);
+  if (web && !{ cash: branch.cashEnabled, cliq: branch.cliqEnabled, card: branch.cardEnabled }[paymentMethod])
+    throw new OrderError("That payment method isn't available right now");
+  const cliqCheck = web && paymentMethod === "cliq";
+  if (cliqCheck && !input.receiptUrl) throw new OrderError("Please upload your CliQ receipt");
 
   const table = input.tableNumber ?? null;
   if (source === "qr" && (!Number.isInteger(table) || table! < 1 || table! > branch.tableCount))
@@ -100,8 +105,8 @@ export async function createOrder(input: CreateOrderInput) {
   });
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const status: OrderStatus = source === "pos" ? "preparing" : payOnline ? "pending_payment" : "received";
-  const paymentStatus: PaymentStatus = source === "pos" ? "paid" : "unpaid";
+  const status: OrderStatus = !web ? "preparing" : cliqCheck ? "pending_verification" : paymentMethod === "card" ? "pending_payment" : "received";
+  const paymentStatus: PaymentStatus = !web ? "paid" : cliqCheck ? "pending_verification" : "unpaid";
 
   let shiftId = input.shiftId ?? null;
   if (!shiftId) {
@@ -123,6 +128,7 @@ export async function createOrder(input: CreateOrderInput) {
         status,
         paymentMethod,
         paymentStatus,
+        receiptUrl: cliqCheck ? input.receiptUrl : null,
         tableNumber: table,
         customerName: input.customerName?.slice(0, 80) || null,
         customerPhone: input.customerPhone?.slice(0, 20) || null,
@@ -137,6 +143,7 @@ export async function createOrder(input: CreateOrderInput) {
   });
 
   const printJobs = source === "pickup" ? [] : await dispatchPrintJobs(order.id, { local: input.localPrint });
+  if (order.receiptUrl) after(() => verifyReceipt(order.id)); // OCR + duplicate-hash pre-check, after the response
   return { ...order, printJobs };
 }
 

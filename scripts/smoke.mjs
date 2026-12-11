@@ -110,10 +110,41 @@ else {
   assert.equal(r.body.redirectUrl, `/order/${r.body.id}`, "no payment redirect");
   assert.equal((await db.order.findUnique({ where: { id: r.body.id } })).status, "received");
 }
-r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "agriculture", source: "qr", tableNumber: 4, paymentMethod: "cliq", items }) });
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "agriculture", source: "qr", tableNumber: 4, paymentMethod: "cash", items }) });
 assert.equal(r.status, 404, "unlaunched branch takes no online orders");
-r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "it-science", source: "qr", tableNumber: 4, paymentMethod: "cliq", items }) });
+// CliQ: receipt required, held for the cashier (no print), approve prints; card off by default; ordering pause
+const qrCliq = { branchId: "it-science", source: "qr", tableNumber: 4, paymentMethod: "cliq", items };
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify(qrCliq) });
+assert.equal(r.status, 400, "CliQ needs a receipt");
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const sendReceipt = async (file) => {
+  const fd = new FormData();
+  fd.append("order", JSON.stringify(qrCliq));
+  fd.append("receipt", file, "receipt.png");
+  const res = await fetch(B + "/api/orders", { method: "POST", body: fd });
+  return { status: res.status, body: await res.json() };
+};
+assert.equal((await sendReceipt(new Blob(["not an image"]))).status, 415, "receipt must be a real image");
+r = await sendReceipt(new Blob([PNG], { type: "image/png" }));
 assert.equal(r.status, 201, JSON.stringify(r.body));
+let held = await db.order.findUnique({ where: { id: r.body.id }, include: { printJobs: true } });
+assert.equal(held.status, "pending_verification");
+assert.ok(held.receiptUrl?.startsWith("/api/upload/receipt-"), "receipt stored");
+assert.equal(held.printJobs.length, 0, "CliQ order does not print before approval");
+assert.equal((await CI(`/api/pos/orders/${held.id}/verify`, { method: "POST", body: JSON.stringify({ approve: true }) })).status, 200);
+held = await db.order.findUnique({ where: { id: held.id }, include: { printJobs: true } });
+assert.equal(held.paymentStatus, "paid");
+assert.ok(held.printJobs.some((j) => j.jobType === "ticket"), "approval prints the station tickets");
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...qrCliq, paymentMethod: "card" }) });
+assert.equal(r.status, 400, "online card is off by default");
+await db.branch.update({ where: { id: "it-science" }, data: { onlineOrderingEnabled: false } });
+try {
+  r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...qrCliq, paymentMethod: "cash" }) });
+  assert.equal(r.status, 403, "paused online ordering is refused by the API");
+} finally {
+  await db.branch.update({ where: { id: "it-science" }, data: { onlineOrderingEnabled: true } });
+}
+console.log("CliQ approval + payment switches ok");
 // modifiers: a latte with lactose-free milk prices and prints the add-on
 const latte = await db.menuItem.findFirstOrThrow({ where: { isActive: true, name: "Iced Latte" }, include: { variants: true, modifierGroups: { include: { modifiers: true } } } });
 const milk = latte.modifierGroups.flatMap((g) => g.modifiers).find((m) => m.name === "Lactose-Free Milk");

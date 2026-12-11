@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import type { OrderStatus, OrderSource, PaymentMethod } from "@/types";
+import { ORDERING_PAUSED_TEXT, type OrderStatus, type OrderSource, type PaymentMethod } from "@/types";
 import type { BranchDTO, CategoryDTO, ItemDTO, OrderDTO } from "./types";
 
 const branchDTO = (b: BranchDTO): BranchDTO => ({
@@ -11,6 +11,12 @@ const branchDTO = (b: BranchDTO): BranchDTO => ({
   phone: b.phone,
   hours: b.hours,
   isOpen: b.isOpen,
+  onlineOrderingEnabled: b.onlineOrderingEnabled,
+  orderingPausedMessage: b.orderingPausedMessage || ORDERING_PAUSED_TEXT,
+  cashEnabled: b.cashEnabled,
+  cliqEnabled: b.cliqEnabled,
+  cardEnabled: b.cardEnabled,
+  showMenuImages: b.showMenuImages,
   cliqAlias: b.cliqAlias,
   cliqName: b.cliqName,
   tableCount: b.tableCount,

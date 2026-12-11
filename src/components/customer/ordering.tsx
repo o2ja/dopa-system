@@ -4,7 +4,7 @@ import { Check, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/store/cart";
 import { ItemSheet } from "./ItemSheet";
-import { defaultVariant, isSimple, type BranchDTO, type ItemDTO } from "./types";
+import { canOrder, defaultVariant, isSimple, type BranchDTO, type ItemDTO } from "./types";
 
 /** Quick-add + options sheet shared by the home picks and the /menu browser. Adds go to the branch's cart. */
 export function useOrdering(branch: BranchDTO) {
@@ -20,7 +20,7 @@ export function useOrdering(branch: BranchDTO) {
   };
 
   const sheet = open && (
-    <ItemSheet item={open} canOrder={branch.isOpen} onAdd={(line) => add(branch.slug, line)} onClose={() => setOpen(null)} />
+    <ItemSheet item={open} canOrder={canOrder(branch)} onAdd={(line) => add(branch.slug, line)} onClose={() => setOpen(null)} />
   );
   return { choose: (item: ItemDTO) => (isSimple(item) ? quickAdd(item) : setOpen(item)), sheet };
 }

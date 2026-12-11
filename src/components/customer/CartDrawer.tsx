@@ -100,7 +100,7 @@ function CartTotal({ lines, checkoutHref, canOrder }: Omit<CartProps, "slug">) {
           <ArrowRight className="size-4" />
         </Link>
       ) : (
-        <p className="rounded-xl border border-wine/30 p-3 text-center text-sm text-wine">This branch is closed, so the order can&apos;t be placed right now.</p>
+        <p className="rounded-xl border border-wine/30 p-3 text-center text-sm text-wine">This branch isn&apos;t taking online orders right now. Please order in-store.</p>
       )}
     </div>
   );
