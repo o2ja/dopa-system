@@ -25,10 +25,10 @@ export async function actor() {
 }
 
 export function assertCanManage(me: { role: Role }, target: Role) {
-  if (!canManage(me.role, target)) throw new Invalid(me.role === "MANAGER" ? "Managers can only manage cashier accounts" : "Forbidden", 403);
+  if (!canManage(me.role, target)) throw new Invalid(me.role === "OWNER" ? "Only the super admin can manage that account" : "Forbidden", 403);
 }
 
-/** Role + branch pair: cashiers must have a branch, owners/managers see all branches. */
+/** Role + branch pair: cashiers must have a branch, owners and the super admin see all branches. */
 export async function roleAndBranch(b: Body) {
   const role = oneOf<Role>(b, "role", "Role", ROLES)!;
   if (role !== "CASHIER") return { role, branchId: null };

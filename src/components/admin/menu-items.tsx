@@ -12,6 +12,7 @@ interface Form {
   id: string | null;
   categoryId: string;
   name: string;
+  nameAr: string;
   description: string;
   image: string | null;
   price: string;
@@ -62,6 +63,7 @@ export function MenuItems({ categories, items, groups }: { categories: CategoryD
       id: null,
       categoryId: c?.id ?? "",
       name: "",
+      nameAr: "",
       description: "",
       image: null,
       price: "",
@@ -254,9 +256,14 @@ function ItemEditor({
           </div>
         </div>
 
-        <Field label="Name">
-          <input className={inputCls} value={f.name} onChange={(e) => set("name", e.target.value)} />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name (English)">
+            <input className={inputCls} value={f.name} onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field label="Name (Arabic)">
+            <input className={inputCls} lang="ar" dir="rtl" value={f.nameAr} onChange={(e) => set("nameAr", e.target.value)} />
+          </Field>
+        </div>
         <Field label="Description">
           <textarea className={inputCls} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} />
         </Field>

@@ -10,11 +10,10 @@ export const metadata = { title: "Secure payment" };
 
 export default async function MockPayPage({ params, searchParams }: PageProps<"/pay/mock/[id]">) {
   await connection(); // env is runtime-only: never let the build-time prerender decide mock mode
-  if (!isMock()) notFound();
   const { id } = await params;
   const failed = (await searchParams).failed === "1";
-  const order = await db.order.findUnique({ where: { id }, select: { number: true, total: true, status: true, branch: { select: { slug: true, name: true } } } });
-  if (!order) notFound();
+  const order = await db.order.findUnique({ where: { id }, select: { number: true, total: true, status: true, branchId: true, branch: { select: { slug: true, name: true } } } });
+  if (!order || !isMock(order.branchId)) notFound();
   if (order.status !== "pending_payment") redirect(`/order/${id}`);
 
   return (

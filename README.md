@@ -9,7 +9,7 @@ cp .env.example .env  # then set BRIDGE_SECRET
 docker compose up -d db
 npx prisma migrate deploy
 npm run db:seed       # branches + demo menu. WIPES orders and shifts: first install only
-npm run menu:import -- --replace   # the real menu from dopa_menu_pos.xlsx, hides the demo items
+npm run menu:import -- --replace   # the final menu from dopa-corner-complete-menu-final-v4.xlsx, hides items not in it
 npm run dev            # http://localhost:3000
 ```
 - `/` customer site · `/b/agriculture?table=5` QR dine-in · `/b/it-science` pickup (pay at the counter: cash, card or CliQ; online Visa is coming soon)

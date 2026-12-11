@@ -7,6 +7,14 @@ import { press } from "./ui";
 import type { PosCategory, PosItem } from "./types";
 
 const POPULAR = "__popular";
+// Quick filters by prep station: a coffee order never scrolls past the kitchen list.
+const STATIONS = [
+  { id: "all", label: "All" },
+  { id: "coffee", label: "Coffee" },
+  { id: "kitchen", label: "Kitchen" },
+  { id: "pizza", label: "Pizza" },
+] as const;
+type StationFilter = (typeof STATIONS)[number]["id"];
 
 function Tile({ item, off, onTap, onLongPress }: { item: PosItem; off: boolean; onTap: () => void; onLongPress: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -75,31 +83,52 @@ export default function Catalog({
 }) {
   const popular = categories.flatMap((c) => c.items).filter((i) => i.isPopular);
   const [active, setActive] = useState(popular.length ? POPULAR : (categories[0]?.id ?? ""));
+  const [station, setStation] = useState<StationFilter>("all");
   const [q, setQ] = useState("");
+  const shown = station === "all" ? categories : categories.filter((c) => c.station === station);
+  const pickStation = (s: StationFilter) => {
+    setStation(s);
+    setQ("");
+    setActive(s === "all" && popular.length ? POPULAR : ((s === "all" ? categories : categories.filter((c) => c.station === s))[0]?.id ?? ""));
+  };
   const needle = q.trim().toLowerCase();
   const items = needle
-    ? categories.flatMap((c) => c.items).filter((i) => i.name.toLowerCase().includes(needle))
+    ? categories.flatMap((c) => c.items).filter((i) => i.name.toLowerCase().includes(needle) || i.nameAr.includes(q.trim()))
     : active === POPULAR
       ? popular
       : (categories.find((c) => c.id === active)?.items ?? []);
-  const tabs = [...(popular.length ? [{ id: POPULAR, name: "Popular", nameAr: "" }] : []), ...categories];
+  const tabs = [...(popular.length && station === "all" ? [{ id: POPULAR, name: "Popular", nameAr: "" }] : []), ...shown];
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-      <nav className="scroll-thin flex shrink-0 gap-2 overflow-x-auto border-b border-line bg-paper-2 p-2 md:w-40 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-e md:p-3 xl:w-44">
-        {tabs.map((c) => (
-          <button
-            key={c.id}
-            onClick={() => {
-              setActive(c.id);
-              setQ("");
-            }}
-            className={`min-h-12 shrink-0 rounded-xl px-4 py-3 text-start font-semibold md:py-4 ${press} ${!needle && active === c.id ? "bg-ink text-paper" : "text-ink-2 hover:bg-card active:bg-card"}`}
-          >
-            {c.name}
-            {c.nameAr && <span lang="ar" className="block text-xs font-normal opacity-70">{c.nameAr}</span>}
-          </button>
-        ))}
+      <nav aria-label="Menu" className="flex shrink-0 flex-col border-b border-line bg-paper-2 md:w-44 md:border-b-0 md:border-e xl:w-48">
+        <div role="group" aria-label="Station" className="grid shrink-0 grid-cols-4 gap-1 p-2 md:grid-cols-2 md:p-2.5 md:pb-2">
+          {STATIONS.map((s) => (
+            <button
+              key={s.id}
+              aria-pressed={station === s.id}
+              onClick={() => pickStation(s.id)}
+              className={`h-10 rounded-lg text-sm font-semibold ${press} ${station === s.id ? "bg-gold-2 text-paper" : "border border-line bg-card text-ink-2 hover:border-sand"}`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="scroll-thin flex min-h-0 gap-1.5 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:gap-1 md:overflow-x-visible md:overflow-y-auto md:px-2.5 md:pb-2.5">
+          {tabs.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => {
+                setActive(c.id);
+                setQ("");
+              }}
+              className={`min-h-11 shrink-0 rounded-lg px-3 py-1.5 text-start text-sm font-semibold leading-tight ${press} ${!needle && active === c.id ? "bg-ink text-paper" : "text-ink-2 hover:bg-card active:bg-card"}`}
+            >
+              {c.name}
+              {c.nameAr && <span lang="ar" className="block text-xs font-normal opacity-70">{c.nameAr}</span>}
+            </button>
+          ))}
+        </div>
       </nav>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="shrink-0 p-3 pb-0 sm:p-4 sm:pb-0">
@@ -129,7 +158,7 @@ export default function Catalog({
         </div>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
           {items.length === 0 && <p className="mt-16 text-center text-muted">No items found</p>}
-          <div key={needle ? "search" : active} className="pos-fade grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2.5 sm:gap-3">
+          <div key={needle ? "search" : active} className="pos-fade grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2.5 sm:gap-3">
             {items.map((item) => (
               <Tile key={item.id} item={item} off={unavailable.has(item.id)} onTap={() => onPick(item)} onLongPress={() => onToggle86(item)} />
             ))}

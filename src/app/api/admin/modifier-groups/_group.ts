@@ -4,6 +4,7 @@ export function parseGroup(b: Body) {
   const modifiers = list(b, "modifiers", "Modifiers", 40).map((m) => ({
     name: str(m, "name", "Modifier name", { max: 60 })!,
     price: int(m, "price", "Modifier price")!,
+    isAvailable: m.isAvailable !== false,
   }));
   const minSelect = int(b, "minSelect", "Minimum", { max: 20 })!;
   const maxSelect = int(b, "maxSelect", "Maximum", { max: 20 })!;

@@ -24,7 +24,7 @@ COPY --from=build /app/scripts ./scripts
 # prisma/seed.ts imports ../src/lib/auth (which uses the "@/" tsconfig alias)
 COPY --from=build /app/src ./src
 COPY --from=build /app/tsconfig.json ./
-COPY --from=build /app/dopa_menu_pos.xlsx ./
+COPY --from=build /app/dopa-corner-complete-menu-final-v4.xlsx ./
 RUN mkdir -p public/uploads
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma migrate deploy && exec node server.js"]

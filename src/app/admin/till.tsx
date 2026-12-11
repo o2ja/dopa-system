@@ -15,7 +15,7 @@ export async function Till() {
         return {
           ...b,
           shift: s ? { cashierId: s.cashierId, cashierName: s.cashierName, since: (s.cashierSince ?? s.openedAt).toISOString(), openedAt: s.openedAt.toISOString() } : null,
-          staff: users.filter((u) => u.role !== "CASHIER" || u.branchId === b.id).map(({ id, name, role }) => ({ id, name, role })),
+          staff: users.filter((u) => u.role === "OWNER" || u.branchId === b.id).map(({ id, name, role }) => ({ id, name, role })),
         };
       })}
     />

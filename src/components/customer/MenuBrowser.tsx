@@ -102,7 +102,7 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
               const { price, from } = fromPrice(item);
               const sold = !item.available;
               const sizes = item.variants.filter((v) => isSize(v.name));
-              const meal = sizes.some((v) => /^meal/i.test(v.name));
+              const meal = item.groups.some((g) => g.modifiers.some((m) => /meal/i.test(m.name)));
               const photo = photoFor(item, c.name);
               return (
                 <li key={item.id} className={`group flex overflow-hidden rounded-card bg-card transition-transform duration-300 ${sold ? "opacity-60" : "motion-safe:hover:-translate-y-0.5"}`}>
@@ -116,8 +116,8 @@ export function MenuBrowser({ branch, categories, initialCategory }: { branch: B
                     <h3 className="font-display text-xl font-extrabold leading-snug tracking-tight">{item.name}</h3>
                     {item.nameAr && <p lang="ar" className="text-sm text-muted">{item.nameAr}</p>}
                     {item.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
-                    {sizes.length > 1 && (
-                      <p className="mt-2 text-sm text-muted">{sizes.map((v) => v.name).join(" · ")}{meal ? " (meal +1 JD)" : ""}</p>
+                    {(sizes.length > 1 || meal) && (
+                      <p className="mt-2 text-sm text-muted">{[sizes.length > 1 && sizes.map((v) => v.name).join(" · "), meal && "Meal option"].filter(Boolean).join(" · ")}</p>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 pb-4">

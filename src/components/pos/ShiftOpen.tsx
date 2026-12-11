@@ -38,14 +38,14 @@ export default function ShiftOpen({ branchId, branchName, defaultName, onOpen }:
     <div className="grid h-full place-items-center overflow-y-auto bg-paper p-4 sm:p-6">
       <form ref={card} onSubmit={submit} className="w-full max-w-md rounded-card border border-line bg-card p-6 sm:p-8">
         <p className="text-sm text-gold-2">{branchName}</p>
-        <h1 className="mt-1 font-display text-3xl font-medium">Open shift</h1>
+        <h1 className="mt-1 font-display text-3xl font-medium">Start shift</h1>
         <p className="mt-2 text-muted">Enter your name and the cash in the drawer before you start.</p>
         <div className="mt-8 space-y-5">
           <Field label="Cashier name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required autoFocus />
           </Field>
           <Field label="Opening float (JOD)">
-            <input className={`${inputCls} tabular`} inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0.000" required />
+            <input id="shift-float" className={`${inputCls} tabular`} inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0.000" required />
           </Field>
         </div>
         {error && <p className="mt-4 text-wine">{error}</p>}
@@ -54,7 +54,7 @@ export default function ShiftOpen({ branchId, branchName, defaultName, onOpen }:
           className={`mt-8 flex h-16 w-full items-center justify-center gap-2 rounded-xl bg-ink text-lg font-semibold text-paper disabled:opacity-40 ${press}`}
         >
           {busy && <Loader2 className="size-5 animate-spin" />}
-          Open shift
+          Start Shift
         </button>
       </form>
     </div>

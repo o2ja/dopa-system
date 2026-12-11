@@ -9,6 +9,7 @@ export const POST = guard(async (req: Request) => {
     data: {
       categoryId: data.categoryId!,
       name: data.name!,
+      nameAr: data.nameAr ?? "",
       description: data.description,
       image: data.image,
       basePrice: data.basePrice!,

@@ -63,14 +63,17 @@ export async function posMenu(branchId: string) {
           orderBy: { sortOrder: "asc" },
           include: {
             variants: { orderBy: { sortOrder: "asc" } },
-            modifierGroups: { orderBy: { sortOrder: "asc" }, include: { modifiers: true } },
+            modifierGroups: { orderBy: { sortOrder: "asc" }, include: { modifiers: { where: { isAvailable: true }, orderBy: { id: "asc" } } } },
           },
         },
       },
     }),
     db.branchItemAvailability.findMany({ where: { branchId, isAvailable: false }, select: { itemId: true } }),
   ]);
-  return { categories: categories.filter((c) => c.items.length), unavailable: off.map((o) => o.itemId) };
+  return {
+    categories: categories.filter((c) => c.items.length).map((c) => ({ ...c, station: c.items[0].station })), // station drives the POS quick filters
+    unavailable: off.map((o) => o.itemId),
+  };
 }
 
 export const startOfToday = () => {

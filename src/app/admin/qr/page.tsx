@@ -7,18 +7,19 @@ import { db } from "@/lib/db";
 export const metadata: Metadata = { title: "QR codes" };
 
 async function Sheet() {
-  const branches = await db.branch.findMany({
+  const all = await db.branch.findMany({
     orderBy: { createdAt: "asc" },
-    select: { id: true, slug: true, name: true, tableCount: true },
+    select: { id: true, slug: true, name: true, tableCount: true, isActive: true },
   });
-  return <QrSheet branches={branches} />;
+  // Codes only for launched branches; a branch switched on in Branches & settings gets its codes here automatically.
+  return <QrSheet branches={all.filter((b) => b.isActive)} hidden={all.filter((b) => !b.isActive).map((b) => b.name)} />;
 }
 
 export default function QrPage() {
   return (
     <>
       <div className="print:hidden">
-        <PageHeader title="QR codes" sub="One card per table plus one for the branch, ready to print and cut on A4." />
+        <PageHeader title="QR codes" sub="Four menu codes per branch for the counters (download as PNG), plus one card per table, ready to print and cut on A4." />
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <Sheet />

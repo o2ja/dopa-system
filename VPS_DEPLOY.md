@@ -83,11 +83,16 @@ POSTGRES_PASSWORD=<openssl rand -hex 24>
 BRIDGE_SECRET=<openssl rand -hex 24>           # also goes into each branch's print-bridge/.env
 PUBLIC_BASE_URL=https://dopa.example.com
 WEB_PORT=127.0.0.1:3000                         # only Nginx can reach the app
-PAYMENT_PROVIDER=paytabs
 PAYMENT_MODE=live                               # never "mock" in production
-PAYMENT_PROFILE_ID=
-PAYMENT_API_KEY=
-PAYMENT_WEBHOOK_SECRET=
+# One merchant account per branch (suffix = branch id upper-cased); there is no shared key.
+PAYMENT_PROVIDER_IT_SCIENCE=paytabs
+PAYMENT_PROFILE_ID_IT_SCIENCE=
+PAYMENT_API_KEY_IT_SCIENCE=
+PAYMENT_WEBHOOK_SECRET_IT_SCIENCE=
+PAYMENT_PROVIDER_AGRICULTURE=paytabs
+PAYMENT_PROFILE_ID_AGRICULTURE=
+PAYMENT_API_KEY_AGRICULTURE=
+PAYMENT_WEBHOOK_SECRET_AGRICULTURE=
 ```
 
 Online Visa checkout is switched off in the UI for launch (`ONLINE_CARD_ENABLED` in `src/types/index.ts`), so the
@@ -100,7 +105,7 @@ Build, migrate, seed, import the menu:
 docker compose up -d --build
 docker compose exec -T web npx prisma migrate deploy
 docker compose exec -T web npx tsx prisma/seed.ts                 # FIRST INSTALL ONLY: wipes everything, creates the 2 branches + accounts
-docker compose exec -T web npm run menu:import -- --replace       # the real 138-item menu from dopa_menu_pos.xlsx
+docker compose exec -T web npm run menu:import -- --replace       # the final 187-item menu from dopa-corner-complete-menu-final-v4.xlsx
 curl -I http://127.0.0.1:3000                                      # HTTP/1.1 200
 ```
 

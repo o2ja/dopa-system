@@ -21,7 +21,7 @@ export interface PosItem {
   variants: Variant[];
   modifierGroups: ModifierGroup[];
 }
-export interface PosCategory { id: string; name: string; nameAr: string; items: PosItem[] }
+export interface PosCategory { id: string; name: string; nameAr: string; station: string; items: PosItem[] }
 
 export interface CartLine {
   key: string;

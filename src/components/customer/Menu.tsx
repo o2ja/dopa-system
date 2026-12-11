@@ -11,8 +11,8 @@ import { photoFor } from "./showcase";
 import { CartColumn, CartDrawer } from "./CartDrawer";
 import { hoursLabel } from "./hours";
 import { ItemSheet } from "./ItemSheet";
-import { gsap, MOTION_OK, prefersReduced, ScrollTrigger, useGSAP } from "./motion";
-import { defaultVariant, fromPrice, isSimple, type BranchDTO, type CategoryDTO, type ItemDTO } from "./types";
+import { gsap, prefersReduced, useGSAP } from "./motion";
+import { defaultVariant, fromPrice, isSimple, SECTIONS, type BranchDTO, type CategoryDTO, type ItemDTO, type Section } from "./types";
 
 const norm = (s: string) => s.toLowerCase().trim();
 
@@ -37,7 +37,7 @@ function flyToCart(itemId: string) {
     .fromTo(from, { scale: 1 }, { scale: 1.2, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }, 0);
 }
 
-export function Menu({ branch, categories, table }: { branch: BranchDTO; categories: CategoryDTO[]; table: number | null }) {
+export function Menu({ branch, categories, table, section: initialSection = "all" }: { branch: BranchDTO; categories: CategoryDTO[]; table: number | null; section?: Section }) {
   const canOrder = branch.isOpen;
   const hydrated = useHydrated();
   const stored = useCartLines(branch.slug);
@@ -45,7 +45,9 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
   const add = useCart((s) => s.add);
 
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(categories[0]?.id);
+  const [section, setSection] = useState<Section>(initialSection);
+  const inSection = (c: CategoryDTO) => section === "all" || c.station === section;
+  const [active, setActive] = useState<string | undefined>((categories.find(inSection) ?? categories[0])?.id);
   const [open, setOpen] = useState<ItemDTO | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -54,38 +56,32 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
   const prevCount = useRef(0);
 
   const q = norm(query);
+  // Search looks across the whole menu; otherwise only the chosen section is shown.
   const visible = useMemo(
     () =>
       categories
-        .map((c) => ({ ...c, items: q ? c.items.filter((i) => norm(i.name).includes(q) || norm(i.description).includes(q)) : c.items }))
+        .filter((c) => q || section === "all" || c.station === section)
+        .map((c) => ({ ...c, items: q ? c.items.filter((i) => norm(i.name).includes(q) || i.nameAr.includes(query.trim()) || norm(i.description).includes(q)) : c.items }))
         .filter((c) => c.items.length),
-    [categories, q],
+    [categories, q, query, section],
   );
+  const sections = SECTIONS.filter((s) => s.id === "all" || categories.some((c) => c.station === s.id));
+
+  const pickSection = (s: Section) => {
+    setSection(s);
+    setQuery("");
+    setActive(categories.find((c) => s === "all" || c.station === s)?.id);
+    const url = new URL(location.href);
+    if (s === "all") url.searchParams.delete("section");
+    else url.searchParams.set("section", s);
+    history.replaceState(history.state, "", url);
+    window.scrollTo({ top: 0 });
+  };
 
   const checkoutHref = `/b/${branch.slug}/checkout${table ? `?table=${table}` : ""}`;
   const count = cartCount(lines);
 
-  // Cards and headings rise in as their category scrolls into view. Opacity (not visibility) keeps unrevealed cards keyboard-reachable.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const targets = gsap.utils.toArray<HTMLElement>("[data-card], [data-cat-h]");
-        gsap.set(targets, { opacity: 0, y: 24 });
-        ScrollTrigger.batch(targets, {
-          start: "top 94%",
-          once: true,
-          onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.06, overwrite: true }),
-        });
-      });
-    },
-    { scope: root },
-  );
-
-  useEffect(() => {
-    ScrollTrigger.refresh();
-  }, [visible]);
-
+  // No scroll-reveal on cards: the menu must paint instantly on older phones (QR scans land here).
   useGSAP(
     () => {
       if (count > prevCount.current && !prefersReduced()) {
@@ -163,6 +159,23 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
             <span className="tabular hidden sm:inline">{PHONE_LABEL}</span>
           </a>
         </div>
+        {sections.length > 2 && (
+          <nav aria-label="Menu sections" className="mx-auto max-w-7xl">
+            <div className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-1 md:px-8">
+              {sections.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={section === s.id}
+                  onClick={() => pickSection(s.id)}
+                  className="min-h-10 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 transition-colors hover:border-ink/40 aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-cream"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
         <nav aria-label="Menu categories" className="mx-auto max-w-7xl">
           <div className="scroll-thin flex gap-1 overflow-x-auto px-2 md:px-6">
             {visible.map((c) => (
@@ -177,6 +190,7 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
                 className="relative min-h-12 shrink-0 px-3 font-medium text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-300 hover:text-ink aria-[current=true]:text-ink aria-[current=true]:after:scale-x-100"
               >
                 {c.name}
+                {c.nameAr && <span lang="ar" className="ms-1.5 text-xs font-normal opacity-70">{c.nameAr}</span>}
               </button>
             ))}
           </div>
@@ -218,7 +232,7 @@ export function Menu({ branch, categories, table }: { branch: BranchDTO; categor
 
           {visible.map((c) => (
             <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`} className="scroll-mt-32 pt-12">
-              <h2 id={`h-${c.id}`} data-cat-h className="mb-6 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+              <h2 id={`h-${c.id}`} className="mb-6 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
                 {c.name} {c.nameAr && <span lang="ar" className="font-sans text-xl font-normal text-muted">{c.nameAr}</span>}
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
@@ -280,12 +294,16 @@ function ItemCard({ item, photo, canOrder, onOpen, onQuickAdd }: { item: ItemDTO
   const sold = !item.available;
   const simple = isSimple(item);
   return (
-    <li data-card data-item={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-colors ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
+    <li data-item={item.id} className={`flex flex-col rounded-card border border-line bg-card transition-colors ${sold ? "opacity-60" : "hover:border-ink/30"}`}>
       <button type="button" onClick={onOpen} disabled={sold} className="group flex flex-1 items-start gap-4 rounded-t-card p-5 pb-3 text-start disabled:cursor-not-allowed">
         <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
           <span className="font-display text-xl font-extrabold leading-snug tracking-tight">{item.name}</span>
           {item.nameAr && <span lang="ar" className="block text-sm text-muted">{item.nameAr}</span>}
           {item.description && <span className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</span>}
+          {item.variants.length > 1 && (
+            <span className="tabular text-sm text-ink-2">{item.variants.map((v) => `${v.name} ${formatJOD(v.price)}`).join(" · ")}</span>
+          )}
+          {item.groups.length > 0 && <span className="text-xs text-muted">{item.groups.map((g) => g.name).join(" · ")}</span>}
         </span>
         {photo && (
           <span className="relative size-20 shrink-0 overflow-hidden rounded-card bg-cream-2">

@@ -6,7 +6,7 @@ import { actor, assertCanManage, audit, password, roleAndBranch, username } from
 
 /**
  * Body (any of): { name }, { username }, { role, branchId }, { isActive }, { password }, { revokeSessions: true }.
- * Owners edit anyone; managers only cashiers, and can't promote them. Users are never deleted (orders keep their history).
+ * The super admin edits anyone; owners edit owners and cashiers, never the super admin, and can't promote to it. Users are never deleted (orders keep their history).
  * Deactivating, changing the role or resetting the password also signs the user out everywhere.
  */
 export const PATCH = guard(async (req: Request, ctx: RouteContext<"/api/admin/users/[id]">) => {
@@ -27,9 +27,9 @@ export const PATCH = guard(async (req: Request, ctx: RouteContext<"/api/admin/us
   if (b.password !== undefined) data.passwordHash = await hashPassword(password(b));
   if (id === me.id && (data.isActive === false || (data.role && data.role !== me.role))) throw new Invalid("You can't deactivate or demote your own account");
 
-  // never lock the shop out: keep at least one active owner
-  const losesOwner = target.role === "OWNER" && ((data.role && data.role !== "OWNER") || data.isActive === false);
-  if (losesOwner && (await db.user.count({ where: { role: "OWNER", isActive: true } })) <= 1) throw new Invalid("Keep at least one active owner");
+  // never lock the system out: keep at least one active super admin
+  const losesSuper = target.role === "SUPER_ADMIN" && ((data.role && data.role !== "SUPER_ADMIN") || data.isActive === false);
+  if (losesSuper && (await db.user.count({ where: { role: "SUPER_ADMIN", isActive: true } })) <= 1) throw new Invalid("Keep at least one active super admin");
 
   if (data.username === target.username) delete data.username;
   if (data.username && (await db.user.count({ where: { username: data.username } }))) throw new Invalid("That username is taken", 409);

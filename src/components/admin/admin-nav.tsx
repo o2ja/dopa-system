@@ -4,23 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BriefcaseBusiness, ClipboardList, LayoutDashboard, QrCode, ScrollText, Store, Users, UtensilsCrossed } from "lucide-react";
 
-// ownerOnly must match OWNER_ONLY in src/lib/auth.ts (the proxy enforces it; this only hides the links)
+// superOnly must match SUPER_ONLY in src/lib/auth.ts (the proxy enforces it; this only hides the links)
 const LINKS = [
   { href: "/admin", label: "Live sales", Icon: LayoutDashboard },
   { href: "/admin/shifts", label: "Shifts & daily logs", Icon: ClipboardList },
-  { href: "/admin/menu", label: "Menu & pricing", Icon: UtensilsCrossed, ownerOnly: true },
-  { href: "/admin/branches", label: "Branches & settings", Icon: Store, ownerOnly: true },
-  { href: "/admin/qr", label: "QR codes", Icon: QrCode },
+  { href: "/admin/menu", label: "Menu & pricing", Icon: UtensilsCrossed, superOnly: true },
+  { href: "/admin/branches", label: "Branches & settings", Icon: Store, superOnly: true },
+  { href: "/admin/qr", label: "QR codes", Icon: QrCode, superOnly: true },
   { href: "/admin/applications", label: "Job applications", Icon: BriefcaseBusiness },
   { href: "/admin/users", label: "Users", Icon: Users },
-  { href: "/admin/audit", label: "Audit log", Icon: ScrollText, ownerOnly: true },
+  { href: "/admin/audit", label: "Audit log", Icon: ScrollText },
 ];
 
-export function AdminNav({ owner, onNavigate }: { owner: boolean; onNavigate?: () => void }) {
+export function AdminNav({ superAdmin, onNavigate }: { superAdmin: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <nav aria-label="Admin" className="flex flex-col gap-1">
-      {LINKS.filter((l) => owner || !l.ownerOnly).map(({ href, label, Icon }) => {
+      {LINKS.filter((l) => superAdmin || !l.superOnly).map(({ href, label, Icon }) => {
         const active = href === "/admin" ? path === href : path.startsWith(href);
         return (
           <Link

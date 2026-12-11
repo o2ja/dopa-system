@@ -9,10 +9,10 @@ type Branch = { id: string; name: string };
 type User = { id: string; username: string; name: string; role: string; branchId: string | null; isActive: boolean; devices: number };
 type Me = { id: string; role: string };
 
-const ROLE_LABEL: Record<string, string> = { OWNER: "Owner", MANAGER: "Manager", CASHIER: "Cashier" };
+const ROLE_LABEL: Record<string, string> = { SUPER_ADMIN: "Super admin", OWNER: "Owner", CASHIER: "Cashier" };
 // mirrors canManage() in src/lib/auth.ts (the API enforces it; this only hides what would be refused)
-const manageable = (me: Me, role: string) => me.role === "OWNER" || (me.role === "MANAGER" && role === "CASHIER");
-const rolesFor = (me: Me) => (me.role === "OWNER" ? ["CASHIER", "MANAGER", "OWNER"] : ["CASHIER"]);
+const manageable = (me: Me, role: string) => me.role === "SUPER_ADMIN" || (me.role === "OWNER" && role !== "SUPER_ADMIN");
+const rolesFor = (me: Me) => (me.role === "SUPER_ADMIN" ? ["CASHIER", "OWNER", "SUPER_ADMIN"] : ["CASHIER", "OWNER"]);
 
 type Msg = { tone: "ok" | "error"; text: string } | null;
 
