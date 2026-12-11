@@ -20,11 +20,12 @@ async function Menu() {
   ]);
   return (
     <MenuManager
-      categories={categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind, sortOrder: c.sortOrder, itemCount: c._count.items }))}
+      categories={categories.map((c) => ({ id: c.id, name: c.name, nameAr: c.nameAr, kind: c.kind, sortOrder: c.sortOrder, itemCount: c._count.items }))}
       items={items.map((i) => ({
         id: i.id,
         categoryId: i.categoryId,
         name: i.name,
+        nameAr: i.nameAr,
         description: i.description,
         image: i.image,
         basePrice: i.basePrice,
@@ -40,7 +41,7 @@ async function Menu() {
         minSelect: g.minSelect,
         maxSelect: g.maxSelect,
         itemCount: g._count.items,
-        modifiers: g.modifiers.map((m) => ({ name: m.name, price: m.price })),
+        modifiers: g.modifiers.map((m) => ({ name: m.name, price: m.price, isAvailable: m.isAvailable })),
       }))}
     />
   );

@@ -18,7 +18,7 @@ function CategoryRow({ initial, onDone }: { initial: Row; onDone: () => void }) 
 
   async function save() {
     setBusy(true);
-    const body = { name: f.name, kind: f.kind, sortOrder: f.sortOrder };
+    const body = { name: f.name, nameAr: f.nameAr, kind: f.kind, sortOrder: f.sortOrder };
     const r = f.id ? await api("PATCH", `/api/admin/categories/${f.id}`, body) : await api("POST", "/api/admin/categories", body);
     setBusy(false);
     if (!r.ok) return setErr(r.error!);
@@ -38,8 +38,9 @@ function CategoryRow({ initial, onDone }: { initial: Row; onDone: () => void }) 
 
   return (
     <li className="py-3">
-      <div className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-2 md:grid-cols-[minmax(0,1fr)_9rem_6rem_auto]">
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_6rem_auto]">
         <input className={`${inputCls} col-span-2 md:col-span-1`} aria-label="Category name" placeholder="Category name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <input className={`${inputCls} col-span-2 md:col-span-1`} lang="ar" dir="rtl" aria-label="Arabic category name" placeholder="الاسم بالعربي" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} />
         <select className={inputCls} aria-label="Kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
           <option value="coffee">Coffee</option>
           <option value="restaurant">Restaurant</option>
@@ -83,9 +84,9 @@ export function MenuCategories({ categories }: { categories: CategoryData[] }) {
         </button>
       </div>
       <ul className="divide-y divide-line/70 border-y border-line/70">
-        {adding && <CategoryRow initial={{ id: null, name: "", kind: "coffee", sortOrder: next, itemCount: 0 }} onDone={() => setAdding(false)} />}
+        {adding && <CategoryRow initial={{ id: null, name: "", nameAr: "", kind: "coffee", sortOrder: next, itemCount: 0 }} onDone={() => setAdding(false)} />}
         {categories.map((c) => (
-          <CategoryRow key={`${c.id}:${c.name}:${c.kind}:${c.sortOrder}`} initial={c} onDone={() => {}} />
+          <CategoryRow key={`${c.id}:${c.name}:${c.nameAr}:${c.kind}:${c.sortOrder}`} initial={c} onDone={() => {}} />
         ))}
       </ul>
     </div>

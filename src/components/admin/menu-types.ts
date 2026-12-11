@@ -1,6 +1,7 @@
 export interface CategoryData {
   id: string;
   name: string;
+  nameAr: string;
   kind: string;
   sortOrder: number;
   itemCount: number;
@@ -16,6 +17,7 @@ export interface ItemData {
   id: string;
   categoryId: string;
   name: string;
+  nameAr: string;
   description: string;
   image: string | null;
   basePrice: number; // fils
@@ -32,7 +34,7 @@ export interface GroupData {
   minSelect: number;
   maxSelect: number;
   itemCount: number;
-  modifiers: { name: string; price: number }[];
+  modifiers: { name: string; price: number; isAvailable: boolean }[];
 }
 
 export const jod = (fils: number) => String(fils / 1000);

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { verifyWebhook } from "@/lib/payments";
+import { verifyWebhook, webhookOrderId } from "@/lib/payments";
 import { dispatchPrintJobs } from "@/lib/print-dispatcher";
 import { ONLINE_CARD_ENABLED, type CreateOrderInput, type OrderItemModifier, type OrderStatus, type PaymentStatus } from "@/types";
 
@@ -36,6 +36,7 @@ export async function createOrder(input: CreateOrderInput) {
 
   const branch = await db.branch.findUnique({ where: { id: branchId } });
   if (!branch) throw new OrderError("Branch not found", 404);
+  if (source !== "pos" && !branch.isActive) throw new OrderError("This branch is not taking online orders yet", 404);
   if (source !== "pos" && !branch.isOpen) throw new OrderError("This branch is closed right now");
 
   const table = input.tableNumber ?? null;
@@ -47,7 +48,7 @@ export async function createOrder(input: CreateOrderInput) {
     where: { id: { in: itemIds } },
     include: {
       variants: true,
-      modifierGroups: { include: { modifiers: true } },
+      modifierGroups: { include: { modifiers: { where: { isAvailable: true } } } },
       availability: { where: { branchId } },
     },
   });
@@ -160,15 +161,17 @@ export async function verifyOrder(orderId: string, approve: boolean, reason?: st
   return updated;
 }
 
-/** Payment webhook: verifies the signature, then idempotently marks a pending_payment order paid and releases it to staff. */
+/**
+ * Payment webhook: verifies the signature with the order's own branch secret (a key from one branch can never
+ * settle another branch's order), then idempotently marks a pending_payment order paid and releases it to staff.
+ */
 export async function settlePayment(raw: string, headers: Headers) {
-  const r = verifyWebhook(raw, headers);
-  if (!r) throw new OrderError("Invalid signature", 401);
+  const claimed = webhookOrderId(raw);
+  const o = claimed ? await db.order.findUnique({ where: { id: claimed }, select: { branchId: true, total: true } }) : null;
+  const r = o && verifyWebhook(raw, headers, o.branchId);
+  if (!o || !r || r.orderId !== claimed) throw new OrderError("Invalid signature", 401);
   if (!r.success) return { ...r, applied: false };
-  if (r.amount !== undefined) {
-    const o = await db.order.findUnique({ where: { id: r.orderId }, select: { total: true } });
-    if (!o || o.total !== r.amount) throw new OrderError("Paid amount does not match the order total", 409);
-  }
+  if (r.amount !== undefined && o.total !== r.amount) throw new OrderError("Paid amount does not match the order total", 409);
   // The status guard in the WHERE makes a duplicate webhook a no-op.
   const done = await db.order.updateMany({
     where: { id: r.orderId, status: "pending_payment" },

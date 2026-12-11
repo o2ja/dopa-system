@@ -13,6 +13,7 @@ export const PATCH = guard(async (req: Request, ctx: RouteContext<"/api/admin/br
       phone: str(b, "phone", "Phone", { optional: true, allowEmpty: true, max: 30 }),
       hours: str(b, "hours", "Hours", { optional: true, allowEmpty: true, max: 60 }),
       isOpen: bool(b, "isOpen", { optional: true }),
+      isActive: bool(b, "isActive", { optional: true }),
       cliqAlias: str(b, "cliqAlias", "CliQ alias", { optional: true, max: 60 }),
       cliqName: str(b, "cliqName", "CliQ account name", { optional: true, allowEmpty: true, max: 80 }),
       coffeePrinterIp: ip(b, "coffeePrinterIp", "Coffee printer IP", { optional: true }),

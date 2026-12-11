@@ -18,7 +18,8 @@ model Branch {
   address          String   @default("")
   phone            String   @default("")
   hours            String   @default("") // e.g. "08:00-24:00"
-  isOpen           Boolean  @default(true)
+  isOpen           Boolean  @default(true) // accepting online orders right now
+  isActive         Boolean  @default(true) // launched: false hides it from the website, QR codes and online orders (POS still works)
   cliqAlias        String // shown to in-store customers paying with CliQ
   cliqName         String   @default("")
   coffeePrinterIp  String   @default("")
@@ -52,13 +53,13 @@ model Staff {
   branch Branch? @relation(fields: [branchId], references: [id])
 }
 
-// Login accounts. OWNER: everything. MANAGER: operations, no users/settings/menu pricing. CASHIER: /pos for one branch.
+// Login accounts. SUPER_ADMIN: everything (developer). OWNER: sales, shifts, operations, cashier/owner accounts; no menu, branch settings or QR. CASHIER: /pos for one branch.
 // passwordHash = scrypt (src/lib/auth.ts).
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
   name         String
-  role         String // OWNER | MANAGER | CASHIER
+  role         String // SUPER_ADMIN | OWNER | CASHIER
   branchId     String? // required for CASHIER
   passwordHash String
   isActive     Boolean   @default(true)
@@ -143,8 +144,9 @@ model ModifierGroup {
 model Modifier {
   id      String @id @default(cuid())
   groupId String
-  name    String
-  price   Int    @default(0) // extra fils
+  name        String
+  price       Int     @default(0) // extra fils
+  isAvailable Boolean @default(true) // false hides it on the POS and website
 
   group ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 

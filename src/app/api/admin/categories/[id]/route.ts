@@ -9,6 +9,7 @@ export const PATCH = guard(async (req: Request, ctx: RouteContext<"/api/admin/ca
     where: { id },
     data: {
       name: str(b, "name", "Name", { optional: true }),
+      nameAr: str(b, "nameAr", "Arabic name", { optional: true, allowEmpty: true }),
       kind: oneOf(b, "kind", "Kind", ["coffee", "restaurant"], { optional: true }),
       sortOrder: int(b, "sortOrder", "Sort order", { optional: true, max: 9999 }),
     },

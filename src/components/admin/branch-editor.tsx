@@ -15,6 +15,7 @@ export interface BranchData {
   phone: string;
   hours: string;
   isOpen: boolean;
+  isActive: boolean;
   cliqAlias: string;
   cliqName: string;
   coffeePrinterIp: string;
@@ -90,7 +91,10 @@ export function BranchEditor({ branch, jobs }: { branch: BranchData; jobs: JobRo
           <h2 className="text-xl font-semibold">{branch.name}</h2>
           <p className="text-xs text-muted">/b/{branch.slug}</p>
         </div>
-        <Toggle checked={f.isOpen} onChange={(v) => set("isOpen", v)} label={f.isOpen ? "Open" : "Closed"} />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Toggle checked={f.isActive} onChange={(v) => set("isActive", v)} label={f.isActive ? "Launched" : "Not launched (hidden from website & QR)"} />
+          <Toggle checked={f.isOpen} onChange={(v) => set("isOpen", v)} label={f.isOpen ? "Open" : "Closed"} />
+        </div>
       </div>
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

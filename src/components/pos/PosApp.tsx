@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, LogOut, Maximize, Minimize, Printer, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AlertCircle, Ban, BellRing, Check, ChevronDown, ClipboardList, LogOut, Maximize, Minimize, Play, Printer, Receipt, RefreshCw, ShieldCheck, Vault, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/types";
 import { api, hhmm } from "./api";
@@ -268,6 +268,7 @@ export default function PosApp({
   );
 
   const rushDot = rush >= 8 ? "bg-wine" : rush >= 4 ? "bg-gold" : "bg-sage";
+  const shortName = branch.name.replace(/^University of Jordan — (Faculty of )?/, "");
 
   const signOut = () => {
     fetch("/api/auth/logout", { method: "POST" }).finally(() => {
@@ -285,11 +286,11 @@ export default function PosApp({
             <h1 className="min-w-0">
               {locked ? (
                 <span title={`${branch.name} · ${userName}`} className="flex min-h-11 items-center px-2 font-semibold">
-                  <span className="truncate">{branch.name}</span>
+                  <span className="truncate">{shortName}</span>
                 </span>
               ) : (
                 <Link href="/pos?change=1" title="Switch branch" className="flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold hover:bg-paper-2">
-                  <span className="truncate">{branch.name}</span>
+                  <span className="truncate">{shortName}</span>
                   <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="sr-only">· switch branch</span>
                 </Link>
@@ -297,18 +298,13 @@ export default function PosApp({
             </h1>
             <Clock />
             {shift && (
-              <span className="hidden min-w-0 items-center gap-2 text-sm text-ink-2 md:flex" title={`Shift open since ${hhmm(shift.openedAt)}`}>
+              <span className="hidden min-w-0 items-center gap-2 text-sm text-ink-2 2xl:flex" title={`Shift open since ${hhmm(shift.openedAt)}`}>
                 <span className="size-2 shrink-0 rounded-full bg-sage" aria-hidden />
                 <span className="truncate">On till: <b className="font-semibold text-ink">{shift.cashierName}</b></span>
                 <span className="tabular shrink-0 text-muted">since {hhmm(shift.cashierSince)}</span>
               </span>
             )}
-            {shift === null && (
-              <span className="hidden items-center gap-2 text-sm text-wine md:flex">
-                <span className="size-2 rounded-full bg-wine" aria-hidden /> No open shift
-              </span>
-            )}
-            <span className="tabular hidden items-center gap-2 text-sm text-ink-2 sm:flex" title="Orders in the last 15 minutes">
+            <span className="tabular hidden items-center gap-2 whitespace-nowrap text-sm text-ink-2 lg:flex" title="Orders in the last 15 minutes">
               <span className={`size-2 rounded-full ${rushDot}`} aria-hidden /> {rush} in 15 min
             </span>
             {!online && (
@@ -320,7 +316,7 @@ export default function PosApp({
         </div>
 
         <FullscreenBtn />
-        <HeaderBtn label={soundOn ? "Sound alerts on" : "Enable sound alerts"} onClick={toggleSound} tone={soundOn ? "text-sage hover:bg-paper-2" : "border border-line text-ink hover:bg-paper-2"} showLabel={!soundOn}>
+        <HeaderBtn label={soundOn ? "Sound alerts on" : "Enable sound alerts"} onClick={toggleSound} tone={soundOn ? "text-sage hover:bg-paper-2" : "border border-line text-ink hover:bg-paper-2"}>
           {soundOn ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
         </HeaderBtn>
         {shift && (
@@ -339,10 +335,17 @@ export default function PosApp({
             <HeaderBtn label="Quick 86" onClick={() => setOverlay({ k: "quick86" })} badge={unavailable.size || undefined}>
               <Ban className="size-5" />
             </HeaderBtn>
-            <HeaderBtn label="Shift / Z-Report" onClick={() => setOverlay({ k: "shift" })}>
-              <ClipboardList className="size-5" />
-            </HeaderBtn>
           </>
+        )}
+        {/* Shift controls are always labelled and never collapse: the one action every cashier must find. */}
+        {shift ? (
+          <HeaderBtn label="End Shift" onClick={() => setOverlay({ k: "shift" })} tone="border border-wine/40 text-wine hover:bg-wine/5" showLabel="always">
+            <ClipboardList className="size-5" />
+          </HeaderBtn>
+        ) : (
+          <HeaderBtn label="Start Shift" onClick={() => document.getElementById("shift-float")?.focus()} tone="bg-sage text-paper" showLabel="always">
+            <Play className="size-5" />
+          </HeaderBtn>
         )}
         <HeaderBtn label="Orders" onClick={() => setOverlay({ k: "queue" })} badge={orders.length || undefined} alert={pendingCount > 0} tone="bg-ink text-paper" showLabel>
           <BellRing className="size-5" />
@@ -388,7 +391,7 @@ export default function PosApp({
         <>
           <div className="flex min-h-0 flex-1">
             <Catalog categories={categories} unavailable={unavailable} searchRef={searchRef} onPick={pick} onToggle86={toggle86} />
-            <aside className="hidden w-[22rem] shrink-0 flex-col border-s border-line lg:flex xl:w-[26rem]">
+            <aside className="hidden w-80 shrink-0 flex-col border-s border-line lg:flex xl:w-[26rem]">
               {ticketEl}
             </aside>
           </div>
@@ -508,7 +511,7 @@ function HeaderBtn({
   badge?: number;
   alert?: boolean;
   tone?: string;
-  showLabel?: boolean;
+  showLabel?: boolean | "always";
 }) {
   const badgeEl = useRef<HTMLSpanElement>(null);
   const prevBadge = useRef(badge);
@@ -529,7 +532,7 @@ function HeaderBtn({
       className={`relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-medium ${tone} ${press} ${alert ? "pos-ring" : ""}`}
     >
       {children}
-      <span className={showLabel ? "hidden md:inline" : "hidden xl:inline"}>{label}</span>
+      <span className={showLabel === "always" ? "whitespace-nowrap" : showLabel ? "hidden md:inline" : "hidden 2xl:inline"}>{label}</span>
       {badge !== undefined && (
         <span ref={badgeEl} className={`tabular absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full px-1 text-xs font-semibold text-paper ${alert ? "bg-wine" : "bg-gold"}`}>{badge}</span>
       )}

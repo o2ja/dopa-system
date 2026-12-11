@@ -13,6 +13,7 @@ export async function parseItem(b: Body, optional: boolean) {
   const data = {
     categoryId,
     name: str(b, "name", "Name", o),
+    nameAr: str(b, "nameAr", "Arabic name", { ...o, allowEmpty: true }),
     description: str(b, "description", "Description", { ...o, allowEmpty: true, max: 500 }),
     image,
     basePrice: int(b, "basePrice", "Price", o),

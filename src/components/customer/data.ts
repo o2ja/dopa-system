@@ -24,13 +24,13 @@ export async function getBranches() {
   "use cache";
   cacheTag(MENU_TAG);
   cacheLife("hours");
-  const rows = await db.branch.findMany({ orderBy: { slug: "asc" } });
+  const rows = await db.branch.findMany({ where: { isActive: true }, orderBy: { slug: "asc" } }); // unlaunched branches stay off the site
   return rows.map(branchDTO);
 }
 
 const itemInclude = {
   variants: { orderBy: { sortOrder: "asc" } },
-  modifierGroups: { orderBy: { sortOrder: "asc" }, include: { modifiers: true } },
+  modifierGroups: { orderBy: { sortOrder: "asc" }, include: { modifiers: { where: { isAvailable: true }, orderBy: { id: "asc" } } } },
 } as const;
 
 const itemDTO = (
@@ -61,7 +61,7 @@ export async function getMenu(slug: string) {
   cacheTag(MENU_TAG);
   cacheLife("hours");
   const branch = await db.branch.findUnique({
-    where: { slug },
+    where: { slug, isActive: true },
     include: { availability: { where: { isAvailable: false } } },
   });
   if (!branch) return null;
@@ -72,7 +72,7 @@ export async function getMenu(slug: string) {
   });
   const categories: CategoryDTO[] = cats
     .filter((c) => c.items.length)
-    .map((c) => ({ id: c.id, name: c.name, nameAr: c.nameAr, items: c.items.map((m) => itemDTO(m, !soldOut.has(m.id))) }));
+    .map((c) => ({ id: c.id, name: c.name, nameAr: c.nameAr, station: c.items[0].station, items: c.items.map((m) => itemDTO(m, !soldOut.has(m.id))) }));
   return { branch: branchDTO(branch), categories };
 }
 

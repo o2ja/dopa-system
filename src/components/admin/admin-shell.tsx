@@ -82,14 +82,14 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
               <Image src="/images/brand/logo-mark-dark.png" alt="" width={32} height={32} className="size-8" /> Dopa
             </p>
             <p className="mt-0.5 text-xs text-muted">
-              {user.name} · {user.role === "OWNER" ? "Owner" : "Manager"}
+              {user.name} · {user.role === "SUPER_ADMIN" ? "Super admin" : "Owner"}
             </p>
           </div>
           <button className={`${iconBtn} -me-2 -mt-2 lg:hidden`} onClick={() => setOpen(false)} aria-label="Close menu">
             <X className="size-5" strokeWidth={1.75} />
           </button>
         </div>
-        <AdminNav owner={user.role === "OWNER"} onNavigate={() => setOpen(false)} />
+        <AdminNav superAdmin={user.role === "SUPER_ADMIN"} onNavigate={() => setOpen(false)} />
         <div className="mt-auto flex flex-col">
           <Link href="/pos" className="flex min-h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors hover:text-ink">
             Point of sale

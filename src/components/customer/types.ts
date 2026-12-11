@@ -51,6 +51,7 @@ export interface CategoryDTO {
   id: string;
   name: string;
   nameAr: string;
+  station: string; // coffee | kitchen | pizza: the prep station of its items, used for ?section= menus
   items: ItemDTO[];
 }
 
@@ -67,6 +68,16 @@ export interface OrderDTO {
   branch: { name: string; phone: string; slug: string };
   items: { name: string; variantName: string | null; modifiers: string[]; quantity: number; lineTotal: number; notes: string | null }[];
 }
+
+// ?section= deep links (the counter QR codes in Admin > QR codes). Values are prep stations.
+export const SECTIONS = [
+  { id: "all", label: "Full menu" },
+  { id: "coffee", label: "Barista" },
+  { id: "kitchen", label: "Restaurant" },
+  { id: "pizza", label: "Pizza" }, // its tabs show Manakeesh + Pizza
+] as const;
+export type Section = (typeof SECTIONS)[number]["id"];
+export const toSection = (v: unknown): Section => SECTIONS.find((s) => s.id === v)?.id ?? "all";
 
 export const TERMINAL_STATUSES: OrderStatus[] = ["completed", "rejected", "cancelled"];
 

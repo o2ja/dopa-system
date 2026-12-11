@@ -12,11 +12,11 @@ interface Form {
   name: string;
   minSelect: number;
   maxSelect: number;
-  modifiers: { name: string; price: string }[];
+  modifiers: { name: string; price: string; isAvailable: boolean }[];
 }
 
 const toForm = (g: GroupData): Form => ({ ...g, modifiers: g.modifiers.map((m) => ({ ...m, price: jod(m.price) })) });
-const blank: Form = { id: null, name: "", minSelect: 0, maxSelect: 1, modifiers: [{ name: "", price: "0" }] };
+const blank: Form = { id: null, name: "", minSelect: 0, maxSelect: 1, modifiers: [{ name: "", price: "0", isAvailable: true }] };
 const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 
 export function MenuGroups({ groups }: { groups: GroupData[] }) {
@@ -45,7 +45,7 @@ export function MenuGroups({ groups }: { groups: GroupData[] }) {
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">{g.name}</span>
-                    <span className="block truncate text-xs text-muted">{g.modifiers.map((m) => m.name).join(", ") || "No modifiers"}</span>
+                    <span className="block truncate text-xs text-muted">{g.modifiers.map((m) => (m.isAvailable ? m.name : `${m.name} (off)`)).join(", ") || "No modifiers"}</span>
                   </span>
                   <span className="shrink-0 text-end text-xs text-muted">
                     {g.minSelect > 0 ? "Required · " : ""}
@@ -131,11 +131,12 @@ function GroupEditor({ initial, onClose, onSaved, onDeleted }: { initial: Form; 
         </div>
 
         <fieldset className="border-t border-line pt-4">
-          <legend className="mb-3 text-sm font-semibold">Modifiers (extra price in JOD, 0 = free)</legend>
+          <legend className="mb-3 text-sm font-semibold">Modifiers (tick = available, extra price in JOD, 0 = free)</legend>
           <div className="space-y-2">
             {f.modifiers.map((m, i) => (
-              <div key={i} className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-1.5 sm:gap-2">
-                <input className={inputCls} placeholder="Oat milk" aria-label="Modifier name" value={m.name} onChange={(e) => setMod(i, { name: e.target.value })} />
+              <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_5.5rem_auto] items-center gap-1.5 sm:gap-2">
+                <input type="checkbox" className="size-5 accent-[var(--color-ink)]" aria-label={`${m.name || "Modifier"} available`} title="Available" checked={m.isAvailable} onChange={(e) => setMod(i, { isAvailable: e.target.checked })} />
+                <input className={`${inputCls} ${m.isAvailable ? "" : "text-muted line-through"}`} placeholder="Oat milk" aria-label="Modifier name" value={m.name} onChange={(e) => setMod(i, { name: e.target.value })} />
                 <input className={`${inputCls} tabular`} inputMode="decimal" aria-label="Modifier price (JOD)" value={m.price} onChange={(e) => setMod(i, { price: e.target.value })} />
                 <button className={iconBtn} aria-label="Remove modifier" onClick={() => setF({ ...f, modifiers: f.modifiers.filter((_, j) => j !== i) })}>
                   <X className="size-4" strokeWidth={1.75} />
@@ -143,7 +144,7 @@ function GroupEditor({ initial, onClose, onSaved, onDeleted }: { initial: Form; 
               </div>
             ))}
           </div>
-          <button className={btn("quiet", "mt-3")} onClick={() => setF({ ...f, modifiers: [...f.modifiers, { name: "", price: "0" }] })}>
+          <button className={btn("quiet", "mt-3")} onClick={() => setF({ ...f, modifiers: [...f.modifiers, { name: "", price: "0", isAvailable: true }] })}>
             <Plus className="size-4" strokeWidth={1.75} aria-hidden />
             Add modifier
           </button>

@@ -166,14 +166,14 @@ export default function Ticket({
       <div className="shrink-0 space-y-3 border-t border-line bg-paper-2 p-4">
         <div className="flex gap-2">
           <input
-            className={`${field} tabular w-24 shrink-0 text-center`}
+            className={`${field} tabular !w-24 shrink-0 text-center`}
             inputMode="numeric"
             placeholder="Table"
             aria-label="Table number"
             value={table}
             onChange={(e) => onTable(e.target.value.replace(/\D/g, "").slice(0, 3))}
           />
-          <input className={field} placeholder="Order note" maxLength={300} value={note} onChange={(e) => onNote(e.target.value)} />
+          <input className={`${field} min-w-0`} placeholder="Order note" maxLength={300} value={note} onChange={(e) => onNote(e.target.value)} />
         </div>
         <div className="flex items-end justify-between px-1 pt-1">
           <span className="text-muted">Total</span>

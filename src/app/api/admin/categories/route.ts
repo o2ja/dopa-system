@@ -7,6 +7,7 @@ export const POST = guard(async (req: Request) => {
   const category = await db.category.create({
     data: {
       name: str(b, "name", "Name")!,
+      nameAr: str(b, "nameAr", "Arabic name", { optional: true, allowEmpty: true }),
       kind: oneOf(b, "kind", "Kind", ["coffee", "restaurant"])!,
       sortOrder: int(b, "sortOrder", "Sort order", { optional: true, max: 9999 }) ?? 0,
     },

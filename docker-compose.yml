@@ -25,11 +25,16 @@ services:
     environment:
       DATABASE_URL: postgresql://dopa:${POSTGRES_PASSWORD:-dopa}@db:5432/dopa
       BRIDGE_SECRET: ${BRIDGE_SECRET:?set BRIDGE_SECRET in .env}
-      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-paytabs}
       PAYMENT_MODE: ${PAYMENT_MODE:-} # set "mock" in .env for testing; production refuses implicit mock
-      PAYMENT_PROFILE_ID: ${PAYMENT_PROFILE_ID:-}
-      PAYMENT_API_KEY: ${PAYMENT_API_KEY:-}
-      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+      # One merchant account per branch, never shared (src/lib/payments.ts).
+      PAYMENT_PROVIDER_IT_SCIENCE: ${PAYMENT_PROVIDER_IT_SCIENCE:-paytabs}
+      PAYMENT_PROFILE_ID_IT_SCIENCE: ${PAYMENT_PROFILE_ID_IT_SCIENCE:-}
+      PAYMENT_API_KEY_IT_SCIENCE: ${PAYMENT_API_KEY_IT_SCIENCE:-}
+      PAYMENT_WEBHOOK_SECRET_IT_SCIENCE: ${PAYMENT_WEBHOOK_SECRET_IT_SCIENCE:-}
+      PAYMENT_PROVIDER_AGRICULTURE: ${PAYMENT_PROVIDER_AGRICULTURE:-paytabs}
+      PAYMENT_PROFILE_ID_AGRICULTURE: ${PAYMENT_PROFILE_ID_AGRICULTURE:-}
+      PAYMENT_API_KEY_AGRICULTURE: ${PAYMENT_API_KEY_AGRICULTURE:-}
+      PAYMENT_WEBHOOK_SECRET_AGRICULTURE: ${PAYMENT_WEBHOOK_SECRET_AGRICULTURE:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
       TZ: Asia/Amman # daily order numbers and shift reports roll over at local midnight
     ports:

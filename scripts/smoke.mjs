@@ -19,7 +19,10 @@ const as = (s) => async (path, init = {}) => {
 const anon = as(null);
 
 // ---- public + PWA
-for (const p of ["/", "/menu", "/menu?branch=it-science", "/careers", "/b/agriculture?table=5", "/b/it-science", "/login"]) assert.equal((await anon(p)).status, 200, p);
+for (const p of ["/", "/menu", "/menu?branch=it-science", "/careers", "/b/it-science?table=5", "/b/it-science", "/b/it-science?section=pizza", "/login"]) assert.equal((await anon(p)).status, 200, p);
+// streamed pages commit 200 before notFound() runs: the body is the 404 page (noindex), same as an unknown slug
+for (const s of ["pizza", "coffee", "kitchen", "all"]) assert.match(await (await fetch(`${B}/b/it-science?section=${s}`)).text(), /Margherita Pizza/, `section ${s} renders the menu`);
+assert.match(await (await fetch(B + "/b/agriculture")).text(), /NEXT_HTTP_ERROR_FALLBACK;404/, "unlaunched branch is off the site");
 const manifest = await (await fetch(B + "/manifest.json")).json();
 assert.deepEqual([manifest.start_url, manifest.scope], ["/pos", "/pos"], "manifest is POS only");
 assert.ok(manifest.icons.every((i) => i.src.startsWith("/icons/")), "Dopa PNG icons");
@@ -39,15 +42,18 @@ assert.match(owner.set, /SameSite=lax/i);
 assert.match(owner.set, /Max-Age=7776000/, "remember = 90-day cookie");
 const short = await login("owner2", "Dopa-Owner2-2026!", false);
 assert.ok(!/Max-Age/i.test(short.set), "no remember = browser-session cookie");
-const manager = await login("manager", "Dopa-Manager-2026!");
+const superAdmin = await login("superadmin", process.env.SUPER_PASSWORD ?? "Dopa-Super-2026!");
+assert.ok(superAdmin.cookie, "super admin signs in (set SUPER_PASSWORD when it differs from the seed)");
 const agri = await login("cashier.agriculture", "Dopa-Agri-2026!");
 const its = await login("cashier.itscience", "Dopa-ITSci-2026!");
-const O = as(owner), M = as(manager), CA = as(agri), CI = as(its);
+const S = as(superAdmin), O = as(owner), CA = as(agri), CI = as(its);
 
-for (const p of ["/admin", "/admin/users", "/admin/audit", "/admin/menu", "/admin/branches", "/admin/shifts", "/pos?branch=agriculture"]) assert.equal((await O(p)).status, 200, `owner ${p}`);
-for (const p of ["/admin", "/admin/shifts", "/admin/qr", "/pos?branch=it-science"]) assert.equal((await M(p)).status, 200, `manager ${p}`);
-for (const p of ["/admin/users", "/admin/audit", "/admin/menu", "/admin/branches"]) assert.equal((await M(p)).location ? new URL((await M(p)).location, B).pathname : "", "/admin", `manager blocked ${p}`);
-assert.equal((await M("/api/admin/users", { method: "POST", body: "{}" })).status, 403, "manager api blocked");
+for (const p of ["/admin", "/admin/users", "/admin/audit", "/admin/menu", "/admin/branches", "/admin/qr", "/admin/shifts"]) assert.equal((await S(p)).status, 200, `super admin ${p}`);
+for (const p of ["/admin", "/admin/users", "/admin/audit", "/admin/shifts", "/pos?branch=agriculture"]) assert.equal((await O(p)).status, 200, `owner ${p}`);
+for (const p of ["/admin/menu", "/admin/branches", "/admin/qr"]) assert.equal(new URL((await O(p)).location ?? "/x", B).pathname, "/admin", `owner blocked ${p}`);
+assert.equal((await O("/api/admin/items", { method: "POST", body: "{}" })).status, 403, "owner menu api blocked");
+const superId = (await db.user.findUniqueOrThrow({ where: { username: "superadmin" } })).id;
+assert.equal((await O(`/api/admin/users/${superId}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) })).status, 403, "owner can't touch the super admin");
 assert.equal(new URL((await CA("/admin")).location, B).pathname, "/pos", "cashier bounced from admin");
 assert.equal((await CA("/api/admin/items", { method: "POST", body: "{}" })).status, 403);
 assert.equal((await CA("/pos")).status, 200, "cashier pos");
@@ -105,7 +111,18 @@ else {
   assert.equal((await db.order.findUnique({ where: { id: r.body.id } })).status, "received");
 }
 r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "agriculture", source: "qr", tableNumber: 4, paymentMethod: "cliq", items }) });
+assert.equal(r.status, 404, "unlaunched branch takes no online orders");
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "it-science", source: "qr", tableNumber: 4, paymentMethod: "cliq", items }) });
 assert.equal(r.status, 201, JSON.stringify(r.body));
+// modifiers: a latte with lactose-free milk prices and prints the add-on
+const latte = await db.menuItem.findFirstOrThrow({ where: { isActive: true, name: "Iced Latte" }, include: { variants: true, modifierGroups: { include: { modifiers: true } } } });
+const milk = latte.modifierGroups.flatMap((g) => g.modifiers).find((m) => m.name === "Lactose-Free Milk");
+const large = latte.variants.find((v) => v.name === "Large");
+r = await CI("/api/pos/orders", { method: "POST", body: JSON.stringify({ branchId: "it-science", paymentMethod: "cash", items: [{ menuItemId: latte.id, variantId: large.id, modifierIds: [milk.id], quantity: 1 }] }) });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const ticket = await db.printJob.findFirstOrThrow({ where: { orderId: r.body.id, station: "coffee" } });
+assert.deepEqual(JSON.parse(ticket.payload).items[0].modifiers, ["Lactose-Free Milk"], "modifier on the barista ticket");
+assert.equal(r.body.total, large.price + milk.price);
 console.log("customer ok");
 
 // ---- logout + revocation

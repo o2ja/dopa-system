@@ -8,7 +8,7 @@ const jd = (n: number) => Math.round(n * 1000);
 const USERS = [
   { username: "owner1", name: "Owner 1", role: "OWNER", branchId: null, password: "Dopa-Owner1-2026!" },
   { username: "owner2", name: "Owner 2", role: "OWNER", branchId: null, password: "Dopa-Owner2-2026!" },
-  { username: "manager", name: "Manager", role: "MANAGER", branchId: null, password: "Dopa-Manager-2026!" },
+  { username: "superadmin", name: "Super Admin", role: "SUPER_ADMIN", branchId: null, password: "Dopa-Super-2026!" },
   { username: "cashier.agriculture", name: "Agriculture Cashier", role: "CASHIER", branchId: "agriculture", password: "Dopa-Agri-2026!" },
   { username: "cashier.itscience", name: "IT & Science Cashier", role: "CASHIER", branchId: "it-science", password: "Dopa-ITSci-2026!" },
 ];

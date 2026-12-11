@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { guard, readBody, str } from "../_util";
 import { actor, assertCanManage, audit, password, roleAndBranch, username } from "./_user";
 
-// Owners create any account; managers create cashiers only.
+// The super admin creates any account; owners create owners and cashiers.
 export const POST = guard(async (req: Request) => {
   const me = await actor();
   const b = await readBody(req);
