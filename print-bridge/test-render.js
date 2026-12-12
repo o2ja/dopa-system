@@ -24,7 +24,7 @@ const base = {
 const jobs = [
   { id: "t-coffee", station: "coffee", jobType: "ticket", openCashDrawer: false, payload: { ...base, title: "COFFEE TICKET" } },
   { id: "t-kitchen", station: "kitchen", jobType: "ticket", openCashDrawer: false, payload: { ...base, title: "KITCHEN TICKET", reprint: true } },
-  { id: "t-pizza", station: "pizza", jobType: "ticket", openCashDrawer: false, payload: { ...base, title: "PIZZA TICKET" } },
+  { id: "t-pizza", station: "pizza", jobType: "ticket", openCashDrawer: false, payload: { ...base, title: "PIZZA TICKET", isInStore: true, tableNumber: null } },
   {
     id: "t-card",
     station: "cashier",
@@ -37,14 +37,20 @@ const jobs = [
     station: "cashier",
     jobType: "receipt",
     openCashDrawer: true,
-    payload: { ...base, title: "CUSTOMER RECEIPT", paymentMethod: "cash", subtotal: 8250, total: 8250 },
+    payload: { ...base, title: "CUSTOMER RECEIPT", isInStore: true, paymentMethod: "cash", subtotal: 8250, total: 8250 },
   },
   {
     id: "t-zreport",
     station: "cashier",
     jobType: "z_report",
     openCashDrawer: false,
-    payload: { title: "Z-REPORT", branchName: base.branchName, createdAt: base.createdAt, notes: "Till short one coin", lines: [["Cashier", "Sara"], ["Cash sales", "JOD 42.500"], ["Variance", "-JOD 0.250"]] },
+    payload: {
+      title: "DOPA CORNER — END OF SHIFT (Z-REPORT)", branchName: "IT & Science", createdAt: base.createdAt, notes: "Till short one coin", variance: "SHORT -0.250", sign: ["Cashier Sign", "Manager/Owner"],
+      sections: [
+        { title: "SHIFT", rows: [{ k: "Cashier", v: "Sara" }] },
+        { title: "SALES BY CATEGORY", head: ["Qty", "JOD"], rows: [{ k: "A category name long enough to wrap on the paper", q: "12", v: "1234.500" }, { k: "Total", q: "12", v: "1234.500", strong: true }] },
+      ],
+    },
   },
   { id: "t-drawer", station: "cashier", jobType: "open_drawer", openCashDrawer: true, payload: { title: "OPEN DRAWER", items: [] } },
 ];
@@ -67,6 +73,11 @@ for (const job of jobs) {
   if (job.jobType !== "open_drawer") {
     assert.ok(out.bytes.includes(Buffer.from([0x1d, 0x76, 0x30, 0, 72, 0])), "576-dot raster missing");
     assert.equal(/\d\.\d{3}/.test(out.text), job.jobType !== "ticket", "no prices on prep tickets, 3 decimals");
+  }
+  assert.equal(/IN-STORE/.test(out.text), !!job.payload.isInStore, "IN-STORE box on in-store orders only");
+  if (job.jobType === "z_report") {
+    assert.match(out.text, /VARIANCE: SHORT -0\.250/);
+    assert.match(out.text, /Manager\/Owner: _+/);
   }
   console.log("ok", file);
 }

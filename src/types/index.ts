@@ -1,6 +1,6 @@
 export type Station = "coffee" | "kitchen" | "pizza";
 export type PrintStation = Station | "cashier";
-export type PrintJobType = "ticket" | "receipt" | "open_drawer";
+export type PrintJobType = "ticket" | "receipt" | "open_drawer" | "z_report";
 export type PrintJobStatus = "pending" | "printed" | "failed";
 export type OrderSource = "pos" | "qr" | "pickup";
 export type OrderStatus =
@@ -67,6 +67,7 @@ export interface CreateOrderInput {
   customerName?: string;
   customerPhone?: string;
   pickupTime?: string | null; // ISO
+  isInStore?: boolean; // website order from inside the shop: no pickup slot, made right away
   notes?: string;
   receiptUrl?: string | null; // required for CliQ orders from the website / QR
   shiftId?: string | null;
@@ -93,8 +94,10 @@ export interface PrintPayload {
   tableNumber?: number | null;
   customerName?: string | null;
   pickupTime?: string | null;
+  isInStore?: boolean; // boxed IN-STORE on the paper
   createdAt: string;
   paymentMethod?: PaymentMethod;
+  unpaid?: boolean; // printed before the money was collected (in-store / table, pay at the counter)
   notes?: string | null;
   items: {
     name: string;
@@ -109,6 +112,31 @@ export interface PrintPayload {
   discount?: number; // fils
   total?: number;
   reprint?: boolean;
+}
+
+/** One printed line: label, quantity column (may be empty), amount column. */
+export interface ZRow {
+  k: string;
+  q?: string;
+  v: string;
+  strong?: boolean;
+}
+
+/** End-of-shift report, fully formatted on the server so the thermal print, the screen and the browser print always match. */
+export interface ZReport {
+  title: string;
+  branchName: string;
+  sections: { title: string; head?: [string, string]; rows: ZRow[] }[];
+  variance: string | null; // EXACT | OVER +X.XXX | SHORT -X.XXX; null while the shift is open
+  notes: string | null;
+}
+
+/** PrintJob.payload of a z_report job. */
+export interface ZReportPayload extends ZReport {
+  createdAt: string;
+  reprint: boolean;
+  sign: string[];
+  lines: [string, string][]; // flat copy for bridges older than version 2
 }
 
 export type Role = "SUPER_ADMIN" | "BRANCH_ADMIN" | "CASHIER";

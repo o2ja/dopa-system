@@ -20,7 +20,8 @@ if (!API_BASE_URL || !BRANCH_ID || !BRIDGE_SECRET) {
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 // x-branch-id scopes every call server-side: this PC only ever sees and reports its own branch's jobs.
-const headers = { "x-bridge-secret": BRIDGE_SECRET, "x-branch-id": BRANCH_ID, "content-type": "application/json" };
+// x-bridge-version 2 = can lay out the full Z-report; the server holds those back from older bridges.
+const headers = { "x-bridge-secret": BRIDGE_SECRET, "x-branch-id": BRANCH_ID, "x-bridge-version": "2", "content-type": "application/json" };
 const api = (p, init) => fetch(`${API_BASE_URL.replace(/\/+$/, "")}${p}`, { ...init, headers, signal: AbortSignal.timeout(8000) });
 
 const ENV_IP = { coffee: process.env.COFFEE_PRINTER_IP, kitchen: process.env.KITCHEN_PRINTER_IP, pizza: process.env.PIZZA_PRINTER_IP, cashier: process.env.CASHIER_PRINTER_IP };

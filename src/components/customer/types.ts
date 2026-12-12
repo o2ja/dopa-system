@@ -69,6 +69,7 @@ export interface OrderDTO {
   paymentMethod: PaymentMethod;
   tableNumber: number | null;
   pickupTime: string | null;
+  isInStore: boolean;
   rejectReason: string | null;
   total: number;
   branch: { name: string; phone: string; slug: string };

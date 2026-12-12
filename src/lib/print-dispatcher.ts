@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import type { OrderItemModifier, PrintPayload, Station } from "@/types";
+import { Z_SIGN, zLines } from "@/lib/z-report";
+import type { OrderItemModifier, PrintPayload, Station, ZReport, ZReportPayload } from "@/types";
 
 const TICKET_TITLE: Record<Station, string> = { coffee: "COFFEE TICKET", kitchen: "KITCHEN TICKET", pizza: "PIZZA TICKET" };
 
@@ -23,7 +24,8 @@ export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boole
     source: order.source as PrintPayload["source"],
     tableNumber: order.tableNumber,
     customerName: order.customerName,
-    pickupTime: order.pickupTime?.toISOString() ?? null,
+    pickupTime: order.isInStore ? null : (order.pickupTime?.toISOString() ?? null), // in-store: made now, no slot to print
+    isInStore: order.isInStore,
     createdAt: order.createdAt.toISOString(),
     notes: order.notes,
     reprint: !!opts.reprint,
@@ -52,6 +54,7 @@ export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boole
       ...base,
       title: "CUSTOMER RECEIPT",
       paymentMethod: order.paymentMethod as PrintPayload["paymentMethod"],
+      unpaid: order.paymentStatus !== "paid",
       items: order.items.map(toLine),
       subtotal: order.subtotal,
       total: order.total,
@@ -65,6 +68,14 @@ export async function dispatchPrintJobs(orderId: string, opts: { reprint?: boole
       }),
     ),
   );
+}
+
+/** End-of-shift report: always the branch's cashier printer, never opens the drawer. */
+export function printZReport(branchId: string, z: ZReport, opts: { reprint?: boolean; local?: boolean } = {}) {
+  const payload: ZReportPayload = { ...z, createdAt: new Date().toISOString(), reprint: !!opts.reprint, sign: Z_SIGN, lines: zLines(z) };
+  return db.printJob.create({
+    data: { branchId, status: opts.local ? "local" : "pending", station: "cashier", jobType: "z_report", payload: JSON.stringify(payload) },
+  });
 }
 
 /** Manual "Open cash drawer": drawer pulse only, on the cashier printer. */

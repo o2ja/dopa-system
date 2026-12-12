@@ -75,8 +75,8 @@ export function OrderTracker({ initial }: { initial: OrderDTO }) {
   const dead = order.status === "rejected" || order.status === "cancelled";
   const ready = order.status === "ready";
   const completed = order.status === "completed";
-  const where = order.source === "qr" ? `Table ${order.tableNumber}` : "Pickup";
-  const pickup = order.pickupTime ? new Date(order.pickupTime) : null;
+  const where = order.tableNumber ? `Table ${order.tableNumber}` : order.isInStore ? "In-store, made now" : "Pickup";
+  const pickup = order.pickupTime && !order.isInStore ? new Date(order.pickupTime) : null;
 
   const root = useRef<HTMLDivElement>(null);
   const seen = useRef<{ idx: number; status: OrderStatus } | null>(null);

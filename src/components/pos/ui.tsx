@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Store, X } from "lucide-react";
 import { useOverlay } from "./motion";
 
 /** Instant press feedback on every touch target. */
@@ -63,6 +63,13 @@ export function Modal({
     </div>
   );
 }
+
+/** The customer is standing in the shop: solid on purpose, so it can't be mistaken for a scheduled pickup. */
+export const InStoreBadge = () => (
+  <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-2.5 text-xs font-bold tracking-wide text-paper">
+    <Store className="size-4 text-sand" aria-hidden /> IN-STORE
+  </span>
+);
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

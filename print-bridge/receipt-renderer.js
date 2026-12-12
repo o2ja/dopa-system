@@ -15,6 +15,7 @@ export const money = (fils) => (Number(fils || 0) / 1000).toFixed(3);
 const PAY = { cash: "Cash", cliq: "CliQ", card: "Card" };
 
 function orderType(p) {
+  if (p.isInStore && p.tableNumber == null) return "Website order";
   if (p.tableNumber != null) return `Dine-in · Table ${p.tableNumber}`;
   if (p.source === "pickup" && p.pickupTime) return `Pickup · ${fmtTime.format(new Date(p.pickupTime))}`;
   return "Takeaway";
@@ -54,6 +55,12 @@ function draw(ctx, text, x, y, size, bold, align = "center") {
   ctx.textAlign = align;
   ctx.fillText(text, x, y);
 }
+
+const wrapWidth = (t, size, bold) => ((measure.font = font(size, bold)), measure.measureText(String(t ?? "")).width);
+
+// Text previews of reports use the usual 48 columns of 80mm paper: label, quantity, amount.
+const COLS = 48;
+const cols = (label, qty, value) => (qty ? `${label.padEnd(29)}${String(qty).padStart(6)}${String(value).padStart(COLS - 35)}` : label.padEnd(COLS - String(value).length) + value);
 
 /** Blocks stacked top to bottom; each knows its height and how to paint itself. */
 function page() {
@@ -108,6 +115,36 @@ function page() {
     });
   };
 
+  /** Borderless report line: label hugs the left edge, quantity and amount are right-aligned columns. */
+  const reportRow = (label, qty, value, { size = 24, bold = false } = {}) => {
+    const AMOUNT = W - 6, QTY = 412;
+    const valueW = wrapWidth(value, size, bold), room = (qty ? QTY - 70 : AMOUNT - valueW - 12) - 6;
+    const lines = wrap(label, size, bold, room);
+    const indent = /^ +/.exec(label) ? 22 : 0;
+    const h = Math.ceil(size * 1.4);
+    preview.push(cols(label, qty, value));
+    add(h * lines.length, (ctx, y) => {
+      lines.forEach((line, i) => draw(ctx, line, 6 + indent, y + i * h + 3, size, bold, "left"));
+      if (qty) draw(ctx, String(qty), QTY, y + 3, size, bold, "right");
+      draw(ctx, String(value), AMOUNT, y + 3, size, bold, "right");
+    });
+  };
+
+  const rule = (weight = 2) => {
+    preview.push((weight > 2 ? "=" : "-").repeat(COLS));
+    add(10, (ctx, y) => ctx.fillRect(4, y + 4, W - 8, weight));
+  };
+
+  /** "Name: ______" across the paper. */
+  const signature = (label) => {
+    preview.push("", `${label}: `.padEnd(COLS, "_"));
+    add(36, (ctx, y) => {
+      const from = 6 + wrapWidth(`${label}: `, 26, true);
+      draw(ctx, `${label}:`, 6, y, 26, true, "left");
+      ctx.fillRect(from, y + 28, W - 6 - from, 2);
+    });
+  };
+
   const render = () => {
     const height = blocks.reduce((sum, b) => sum + b.h, 0) + 8;
     const canvas = createCanvas(W, height);
@@ -124,7 +161,7 @@ function page() {
     return canvas;
   };
 
-  return { text, gap, boxed, tableRow, render, preview };
+  return { text, gap, boxed, tableRow, reportRow, rule, signature, render, preview };
 }
 
 /** Canvas -> GS v 0 raster commands (1 bit per dot, black where dark). */
@@ -158,10 +195,13 @@ function nameCell(it, size) {
   ];
 }
 
+const IN_STORE = "*** IN-STORE ***"; // the customer is waiting inside the shop
+
 /** Station prep ticket: order number first, name + quantity only, no prices. */
 function ticket(doc, p) {
   if (p.reprint) doc.text("** REPRINT **", { size: 32, bold: true });
   if (p.orderNumber != null) doc.boxed(String(p.orderNumber), { size: 120, width: 360 });
+  if (p.isInStore) doc.boxed(IN_STORE, { size: 46, width: 480 });
   doc.text(orderType(p), { size: 38, bold: true });
   doc.text(date(p.createdAt), { size: 28 });
   if (p.title) doc.text(p.title, { size: 24, bold: true });
@@ -183,6 +223,7 @@ function receipt(doc, p) {
   if (p.branchName) doc.text(p.branchName, { size: 24 });
   doc.gap();
   if (p.orderNumber != null) doc.boxed(String(p.orderNumber), { size: 64, width: 240 });
+  if (p.isInStore) doc.boxed(IN_STORE, { size: 40, width: 430 });
   doc.text(orderType(p), { size: 30, bold: true });
   doc.text(date(p.createdAt), { size: 24 });
   if (p.customerName) doc.text(p.customerName, { size: 26 });
@@ -197,21 +238,35 @@ function receipt(doc, p) {
     doc.text(`Discount: JOD ${money(p.discount)}`, { size: 26 });
   }
   doc.boxed(`Total: JOD ${money(p.total ?? p.subtotal)}`, { size: 42 });
-  if (p.paymentMethod) doc.text(`Payment: ${PAY[p.paymentMethod] ?? p.paymentMethod}`, { size: 26 });
+  if (p.unpaid) doc.text("NOT PAID YET - collect at counter", { size: 30, bold: true });
+  else if (p.paymentMethod) doc.text(`Payment: ${PAY[p.paymentMethod] ?? p.paymentMethod}`, { size: 26 });
   doc.text("Thank you for visiting Dopa", { size: 28, bold: true });
 }
 
-/** End-of-shift Z-report: `p.lines` are [label, value] rows, already formatted by the POS. */
+/** End-of-shift Z-report. Sections arrive fully formatted from the server; this only lays them out on 80mm paper. */
 function zReport(doc, p) {
-  doc.text(p.title || "Z-REPORT", { size: 44, bold: true });
-  if (p.branchName) doc.text(p.branchName, { size: 24 });
-  doc.text(date(p.createdAt), { size: 24 });
-  doc.gap();
-  for (const [k, v] of p.lines ?? []) doc.tableRow([316, 260], [String(k), String(v)], { size: 26 });
-  if (p.notes) {
-    doc.gap();
-    doc.text(`Notes: ${p.notes}`, { size: 24 });
+  if (p.reprint) doc.text("** REPRINT **", { size: 30, bold: true });
+  (p.title || "Z-REPORT").split(" — ").forEach((t, i) => doc.text(t, { size: i ? 32 : 48, bold: true }));
+  if (p.branchName) doc.text(p.branchName, { size: 34, bold: true });
+  for (const s of p.sections ?? []) {
+    doc.gap(8);
+    doc.rule(4);
+    doc.reportRow(s.title, s.head?.[0], s.head?.[1] ?? "", { size: 26, bold: true });
+    doc.rule();
+    for (const r of s.rows) doc.reportRow(r.k, r.q, r.v, { size: r.strong ? 27 : 24, bold: !!r.strong });
   }
+  doc.gap(10);
+  if (p.variance) {
+    doc.boxed(`VARIANCE: ${p.variance}`, { size: 38 });
+    doc.gap();
+  }
+  if (p.notes) doc.text(`Notes: ${p.notes}`, { size: 24 });
+  doc.text(`Printed ${date(p.createdAt)}`, { size: 24 });
+  for (const s of p.sign ?? []) {
+    doc.gap(44); // room to sign
+    doc.signature(s);
+  }
+  doc.gap(16);
 }
 
 const INIT = Buffer.from([0x1b, 0x40]);

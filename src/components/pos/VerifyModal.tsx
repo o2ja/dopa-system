@@ -5,7 +5,7 @@ import { Check, Loader2, Phone, X, ZoomIn, ZoomOut } from "lucide-react";
 import { formatJOD } from "@/lib/money";
 import { api, hhmm } from "./api";
 import { OcrChecklist } from "./OcrCheck";
-import { Modal, press } from "./ui";
+import { InStoreBadge, Modal, press } from "./ui";
 import type { PosBranch, QueueOrder } from "./types";
 
 const REASONS = ["Transfer not received", "Amount doesn't match", "Receipt unclear", "Suspicious receipt"];
@@ -30,7 +30,7 @@ export default function VerifyModal({ order, branch, onClose, onDone }: { order:
   };
 
   return (
-    <Modal title={`Verify CliQ payment · Order #${order.number}`} onClose={onClose} className="h-dvh sm:h-[92dvh] sm:max-w-6xl">
+    <Modal title={<span className="flex items-center gap-3"><span className="truncate">Verify CliQ payment · Order #{order.number}</span>{order.isInStore && <InStoreBadge />}</span>} onClose={onClose} className="h-dvh sm:h-[92dvh] sm:max-w-6xl">
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] md:grid-cols-[1.15fr_1fr] md:grid-rows-1">
         <div className="relative min-h-0 border-b border-line bg-paper-2 md:border-b-0 md:border-e">
           {order.receiptUrl ? (
@@ -66,7 +66,7 @@ export default function VerifyModal({ order, branch, onClose, onDone }: { order:
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
               <Info label="Name" value={order.customerName || "—"} />
               <Info label="Phone" value={order.customerPhone ? <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1.5 text-sky"><Phone className="size-4" />{order.customerPhone}</a> : "—"} />
-              <Info label="Pickup time" value={order.pickupTime ? <span className="tabular">{hhmm(order.pickupTime)}</span> : "—"} />
+              <Info label="Pickup time" value={order.isInStore ? `Now, in store${order.tableNumber ? ` · Table ${order.tableNumber}` : ""}` : order.pickupTime ? <span className="tabular">{hhmm(order.pickupTime)}</span> : "—"} />
               <Info label="Placed at" value={<span className="tabular">{hhmm(order.createdAt)}</span>} />
             </dl>
             {order.notes && <p className="rounded-xl bg-paper-2 p-3 text-ink-2">Note: {order.notes}</p>}

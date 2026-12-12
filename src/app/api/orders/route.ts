@@ -60,9 +60,16 @@ export async function POST(req: Request) {
     const pickup = typeof body.pickupTime === "string" ? new Date(body.pickupTime) : null;
     if (!name) return bad("Name is required");
     if (!PHONE.test(phone)) return bad("Invalid phone number (07XXXXXXXX)");
-    if (!pickup || Number.isNaN(+pickup) || +pickup < Date.now() - 60_000 || +pickup > Date.now() + 24 * 3600_000)
-      return bad("Invalid pickup time");
-    Object.assign(input, { customerName: name, customerPhone: phone, pickupTime: pickup.toISOString() });
+    Object.assign(input, { customerName: name, customerPhone: phone });
+    if (body.isInStore === true) {
+      // already in the shop: no slot to check, createOrder stamps "now"
+      input.isInStore = true;
+      if (body.tableNumber != null) input.tableNumber = Number(body.tableNumber);
+    } else {
+      if (!pickup || Number.isNaN(+pickup) || +pickup < Date.now() - 60_000 || +pickup > Date.now() + 24 * 3600_000)
+        return bad("Invalid pickup time");
+      input.pickupTime = pickup.toISOString();
+    }
   }
 
   let receiptUrl: string | null = null;

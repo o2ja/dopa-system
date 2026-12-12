@@ -193,6 +193,7 @@ model Shift {
   actualCash   Int?
   variance     Int?
   notes        String?
+  zReport      String? // JSON ZReport frozen at close; reprints use it as is
 
   branch    Branch      @relation(fields: [branchId], references: [id])
   cashier   User?       @relation(fields: [cashierId], references: [id], onDelete: SetNull)
@@ -220,6 +221,7 @@ model Order {
   customerName   String?
   customerPhone  String?
   pickupTime     DateTime?
+  isInStore      Boolean   @default(false) // website order placed inside the shop (in-store toggle or table QR): pickupTime = now, no slot
   notes          String?
   rejectReason   String?
   subtotal       Int // gross, before discount
@@ -304,7 +306,7 @@ model PrintJob {
   branchId       String
   orderId        String?
   station        String // coffee | kitchen | pizza | cashier
-  jobType        String // ticket | receipt | open_drawer
+  jobType        String // ticket | receipt | open_drawer | z_report
   payload        String    @default("{}") // JSON PrintPayload
   openCashDrawer Boolean   @default(false)
   status         String    @default("pending") // pending | printed | failed
