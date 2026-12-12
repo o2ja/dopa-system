@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createOrder } from "@/lib/orders";
 import type { CartLineInput, PaymentMethod } from "@/types";
-import { bad, handle, readJson, requireBranch } from "../_lib";
+import { bad, handle, readJson, requireBranch, toLocalJob } from "../_lib";
 
 export function POST(req: Request) {
   return handle(async () => {
@@ -29,7 +29,7 @@ export function POST(req: Request) {
       localPrint: b.localPrint === true,
       notes: typeof b.notes === "string" ? b.notes : undefined,
     });
-    const jobs = order.printJobs.map((j) => ({ id: j.id, station: j.station, jobType: j.jobType, openCashDrawer: j.openCashDrawer, payload: JSON.parse(j.payload) as unknown }));
+    const jobs = order.printJobs.map(toLocalJob);
     return NextResponse.json({ id: order.id, number: order.number, total: order.total, jobs }, { status: 201 });
   });
 }

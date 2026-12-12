@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { liveTotals, storedTotals } from "@/app/api/shifts/_report";
 import { AMMAN_OFFSET, DAY, dayStart } from "@/components/admin/analytics";
 import { BranchFilter } from "@/components/admin/branch-filter";
+import { ReprintZ } from "@/components/admin/reprint-z";
 import { PageHeader } from "@/components/admin/ui";
 import { db } from "@/lib/db";
 import { formatJOD } from "@/lib/money";
@@ -59,6 +60,7 @@ async function Shifts({ searchParams }: { searchParams: PageProps<"/admin/shifts
       where: { branchId, openedAt: { gte: new Date(start), lt: new Date(end) } },
       orderBy: { openedAt: "desc" },
       take: 500,
+      omit: { zReport: true },
       include: { branch: { select: { name: true } } },
     }),
   ]);
@@ -227,6 +229,7 @@ async function Shifts({ searchParams }: { searchParams: PageProps<"/admin/shifts
                 <dd className="mt-1 whitespace-pre-wrap font-sans text-ink">{open.notes || "—"}</dd>
               </div>
             </dl>
+            {open.status === "closed" && <ReprintZ key={open.id} shiftId={open.id} />}
           </aside>
         </>
       )}

@@ -104,6 +104,7 @@ export async function getCustomerOrder(id: string): Promise<OrderDTO | null> {
     paymentMethod: o.paymentMethod as PaymentMethod,
     tableNumber: o.tableNumber,
     pickupTime: o.pickupTime?.toISOString() ?? null,
+    isInStore: o.isInStore,
     rejectReason: o.rejectReason,
     total: o.total,
     branch: { name: o.branch.name, phone: o.branch.phone, slug: o.branch.slug },

@@ -36,6 +36,8 @@ node index.js
 | --- | --- |
 | `ticket` (coffee / kitchen / pizza) | Large boxed order number, سفري / صالة, date and time, table of اسم الصنف and الكمية with size, add-ons and notes. No prices. |
 | `receipt` (cashier) | `Dopa Cafe`, boxed order number, order type, table of name / quantity / price / total (JOD, 3 decimals), boxed المجموع. |
+| `z_report` (cashier) | End-of-shift report, queued automatically when a shift is closed: orders and channels, sales by station and category, payments, drawer reconciliation, boxed variance, sign-off lines. Needs bridge version 2 (`x-bridge-version` header); the server never hands it to older ones. |
+| In-store website order | Boxed `*** IN-STORE ***` on the station tickets and the cashier receipt. |
 | `open_drawer` | Drawer pulse only (`ESC p 0 25 250`), no paper. |
 | Receipt with `openCashDrawer` | Print, cut, then pulse the drawer. |
 | Reprint | Reprint banner at the top. |

@@ -45,6 +45,7 @@ export interface QueueOrder {
   customerName: string | null;
   customerPhone: string | null;
   pickupTime: string | null;
+  isInStore: boolean;
   notes: string | null;
   total: number;
   createdAt: string;

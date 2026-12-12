@@ -9,7 +9,7 @@ import { api, hhmm } from "./api";
 import { printNow, type LocalJob } from "./print";
 import { chime, unlockAudio } from "./sound";
 import { CountUp, gsap, reducedMotion, useGSAP } from "./motion";
-import { Modal, press, useNow } from "./ui";
+import { InStoreBadge, Modal, press, useNow } from "./ui";
 import Catalog from "./Catalog";
 import ChargeSheet from "./ChargeSheet";
 import ItemSheet from "./ItemSheet";
@@ -28,7 +28,7 @@ type Overlay =
   | { k: "verify"; order: QueueOrder }
   | { k: "queue" }
   | { k: "quick86" }
-  | { k: "shift" };
+  | { k: "shift"; id: string };
 
 interface Toast { id: number; msg: string; err: boolean }
 
@@ -96,7 +96,7 @@ export default function PosApp({
       const fresh = known.current ? r.orders.filter((o) => o.source !== "pos" && !known.current!.has(o.id)) : [];
       if (fresh.length) {
         if (soundRef.current) chime(fresh.some((o) => o.status === "pending_verification") ? "payment" : "order");
-        toast(fresh.length === 1 ? `New order #${fresh[0].number}` : `${fresh.length} new orders`);
+        toast(fresh.length === 1 ? `New order #${fresh[0].number}${fresh[0].isInStore ? " · IN-STORE" : ""}` : `${fresh.length} new orders`);
       }
       known.current = new Set(r.orders.map((o) => o.id));
       setOrders(r.orders);
@@ -339,7 +339,7 @@ export default function PosApp({
         )}
         {/* Shift controls are always labelled and never collapse: the one action every cashier must find. */}
         {shift ? (
-          <HeaderBtn label="End Shift" onClick={() => setOverlay({ k: "shift" })} tone="border border-wine/40 text-wine hover:bg-wine/5" showLabel="always">
+          <HeaderBtn label="End Shift" onClick={() => setOverlay({ k: "shift", id: shift.id })} tone="border border-wine/40 text-wine hover:bg-wine/5" showLabel="always">
             <ClipboardList className="size-5" />
           </HeaderBtn>
         ) : (
@@ -373,6 +373,7 @@ export default function PosApp({
                   className={`flex h-11 shrink-0 items-center gap-2 rounded-xl border border-gold bg-card px-4 text-sm ${press}`}
                 >
                   <span className="tabular font-semibold">#{o.number}</span>
+                  {o.isInStore && <InStoreBadge />}
                   {o.customerName && <span className="max-w-32 truncate text-ink-2">{o.customerName}</span>}
                   <span className="tabular text-muted">{formatJOD(o.total)}</span>
                   <span className="font-semibold">Verify</span>
@@ -446,9 +447,10 @@ export default function PosApp({
         />
       )}
       {overlay?.k === "quick86" && <Quick86 categories={categories} unavailable={unavailable} onToggle={toggle86} onClose={() => setOverlay(null)} />}
-      {overlay?.k === "shift" && shift && (
+      {/* keyed on its own id, not on `shift`: the queue poll clears that seconds after closing, and the Z-report has to stay up for printing */}
+      {overlay?.k === "shift" && (
         <ShiftModal
-          shiftId={shift.id}
+          shiftId={overlay.id}
           onClose={() => setOverlay(null)}
           onSignOut={signOut}
           onClosed={() => {

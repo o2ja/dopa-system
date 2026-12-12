@@ -11,7 +11,10 @@
 @media print {
   body * { visibility: hidden }
   .zreport, .zreport * { visibility: visible }
-  .zreport { position: fixed; inset: 0; background: var(--color-paper); padding: 24px; overflow: visible }
+  /* the report can run past one page: every ancestor has to let it flow instead of clipping to the screen */
+  html, body, :has(.zreport) { position: static !important; display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important }
+  body *:not(:has(.zreport), .zreport, .zreport *) { display: none !important }
+  .zreport { max-width: none; background: var(--color-paper); padding: 0; font-size: 13px; line-height: 1.3 }
   .no-print { display: none !important }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -22,7 +22,7 @@ const startOfToday = () => {
  * Recomputes every price server-side and enforces Quick 86.
  * - pos: paid on the spot, goes straight to "preparing" and prints (cash opens the drawer).
  * - website (qr table / pickup), gated per branch by onlineOrderingEnabled and the cash/cliq/card switches:
- *   - cash (pay in store): "received" + unpaid. qr prints right away; pickup prints once staff accept it.
+ *   - cash (pay in store): "received" + unpaid. In-store (table QR or the in-store toggle) prints right away; pickup prints once staff accept it.
  *   - cliq: needs the uploaded transfer receipt. "pending_verification", never printed until a cashier approves (verifyOrder).
  *   - card: online gateway. "pending_payment" (hidden from POS, no print) until the webhook calls settlePayment.
  */
@@ -47,6 +47,8 @@ export async function createOrder(input: CreateOrderInput) {
   const table = input.tableNumber ?? null;
   if (source === "qr" && (!Number.isInteger(table) || table! < 1 || table! > branch.tableCount))
     throw new OrderError("Invalid table number");
+  const inStore = source === "qr" || (source === "pickup" && input.isInStore === true);
+  if (inStore && table !== null && (!Number.isInteger(table) || table < 1 || table > branch.tableCount)) throw new OrderError("Invalid table number");
 
   const itemIds = [...new Set(input.items.map((l) => l.menuItemId))];
   const menuItems = await db.menuItem.findMany({
@@ -132,7 +134,8 @@ export async function createOrder(input: CreateOrderInput) {
         tableNumber: table,
         customerName: input.customerName?.slice(0, 80) || null,
         customerPhone: input.customerPhone?.slice(0, 20) || null,
-        pickupTime: input.pickupTime ? new Date(input.pickupTime) : null,
+        pickupTime: source === "pickup" && inStore ? new Date() : input.pickupTime ? new Date(input.pickupTime) : null,
+        isInStore: inStore,
         notes: input.notes?.slice(0, 300) || null,
         subtotal,
         total: subtotal,
@@ -142,7 +145,7 @@ export async function createOrder(input: CreateOrderInput) {
     });
   });
 
-  const printJobs = source === "pickup" ? [] : await dispatchPrintJobs(order.id, { local: input.localPrint });
+  const printJobs = source === "pickup" && !inStore ? [] : await dispatchPrintJobs(order.id, { local: input.localPrint });
   if (order.receiptUrl) after(() => verifyReceipt(order.id)); // OCR + duplicate-hash pre-check, after the response
   return { ...order, printJobs };
 }
@@ -185,8 +188,8 @@ export async function settlePayment(raw: string, headers: Headers) {
     data: { status: "received", paymentStatus: "paid" },
   });
   if (done.count === 1) {
-    const order = await db.order.findUnique({ where: { id: r.orderId }, select: { source: true } });
-    if (order?.source === "qr") await dispatchPrintJobs(r.orderId);
+    const order = await db.order.findUnique({ where: { id: r.orderId }, select: { isInStore: true } });
+    if (order?.isInStore) await dispatchPrintJobs(r.orderId);
   }
   return { ...r, applied: done.count === 1 };
 }

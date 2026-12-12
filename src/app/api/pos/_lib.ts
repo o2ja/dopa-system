@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
+import type { PrintJob, Prisma } from "@prisma/client";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { OrderError } from "@/lib/orders";
@@ -82,6 +82,9 @@ export const startOfToday = () => {
   return d;
 };
 
+/** A print job as the till's own bridge takes it (POST localhost:9110/print). */
+export const toLocalJob = (j: PrintJob) => ({ id: j.id, station: j.station, jobType: j.jobType, openCashDrawer: j.openCashDrawer, payload: JSON.parse(j.payload) as unknown });
+
 type OrderRow = Prisma.OrderGetPayload<{ include: { items: true } }>;
 
 /** Shape the POS client consumes: modifiers flattened to names, dates as ISO. */
@@ -99,6 +102,7 @@ export function toOrderDTO(o: OrderRow) {
     customerName: o.customerName,
     customerPhone: o.customerPhone,
     pickupTime: o.pickupTime?.toISOString() ?? null,
+    isInStore: o.isInStore,
     notes: o.notes,
     total: o.total,
     createdAt: o.createdAt.toISOString(),

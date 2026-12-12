@@ -7,7 +7,7 @@ import { ORDER_STATUS_LABEL, PAYMENT_LABEL } from "@/types";
 import { api, hhmm } from "./api";
 import { OcrBadge } from "./OcrCheck";
 import { gsap, reducedMotion, useGSAP, useOverlay } from "./motion";
-import { press, useNow } from "./ui";
+import { InStoreBadge, press, useNow } from "./ui";
 import type { QueueOrder } from "./types";
 
 const NEXT = { received: ["preparing", "Start preparing"], preparing: ["ready", "Mark ready"], ready: ["completed", "Hand over"] } as const;
@@ -102,7 +102,7 @@ export default function QueueDrawer({
             const unpaid = o.paymentStatus === "unpaid";
             const next = o.status in NEXT ? NEXT[o.status as keyof typeof NEXT] : null;
             const source =
-              o.source === "qr" ? `QR · Table ${o.tableNumber}` : o.source === "pickup" ? `Pickup ${o.pickupTime ? hhmm(o.pickupTime) : ""}` : `POS${o.tableNumber ? ` · Table ${o.tableNumber}` : ""}`;
+              o.isInStore ? (o.tableNumber ? `Table ${o.tableNumber}` : "Website") : o.source === "pickup" ? `Pickup ${o.pickupTime ? hhmm(o.pickupTime) : ""}` : `POS${o.tableNumber ? ` · Table ${o.tableNumber}` : ""}`;
             const isBusy = busy === o.id;
 
             return (
@@ -110,6 +110,7 @@ export default function QueueDrawer({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="tabular text-2xl font-semibold">#{o.number}</span>
+                    {o.isInStore && <InStoreBadge />}
                     <span className={`text-sm ${o.source === "pos" ? "text-muted" : "font-medium text-sky"}`}>{source}</span>
                   </div>
                   <span className="tabular flex items-center gap-2 text-sm font-semibold">

@@ -115,6 +115,18 @@ else {
   assert.equal(r.body.redirectUrl, `/order/${r.body.id}`, "no payment redirect");
   assert.equal((await db.order.findUnique({ where: { id: r.body.id } })).status, "received");
 }
+// in-store: no slot needed, made right away; only a real `true` skips the pickup-time check
+const walkIn = { ...pickup, pickupTime: undefined };
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...walkIn, paymentMethod: "cash" }) });
+assert.equal(r.status, 400, "ordering ahead still needs a pickup time");
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...walkIn, isInStore: true, tableNumber: 999, paymentMethod: "cash" }) });
+assert.equal(r.status, 400, "in-store table number is checked");
+r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ ...walkIn, isInStore: true, paymentMethod: "cash" }) });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const walked = await db.order.findUnique({ where: { id: r.body.id }, include: { printJobs: true } });
+assert.ok(walked.isInStore && Math.abs(walked.pickupTime - walked.createdAt) < 5000, "in-store order is for now");
+assert.ok(walked.printJobs.length > 1 && walked.printJobs.every((j) => JSON.parse(j.payload).isInStore), "every ticket carries IN-STORE");
+console.log("in-store ok");
 r = await anon("/api/orders", { method: "POST", body: JSON.stringify({ branchId: "agriculture", source: "qr", tableNumber: 4, paymentMethod: "cash", items }) });
 assert.equal(r.status, 404, "unlaunched branch takes no online orders");
 // CliQ: receipt required, held for the cashier (no print), approve prints; card off by default; ordering pause
@@ -160,6 +172,23 @@ const ticket = await db.printJob.findFirstOrThrow({ where: { orderId: r.body.id,
 assert.deepEqual(JSON.parse(ticket.payload).items[0].modifiers, ["Lactose-Free Milk"], "modifier on the barista ticket");
 assert.equal(r.body.total, large.price + milk.price);
 console.log("customer ok");
+
+// ---- End Shift: the Z-report queues itself for that branch's cashier printer, reconciles, and reprints identically
+const itsShift = ids["it-science:shift"];
+const z = await CI(`/api/shifts/${itsShift}/close`, { method: "POST", body: JSON.stringify({ actualCash: 1000 }) });
+assert.equal(z.status, 200, JSON.stringify(z.body));
+const zJob = await db.printJob.findUniqueOrThrow({ where: { id: z.body.job.id } });
+assert.deepEqual([zJob.branchId, zJob.station, zJob.jobType, zJob.status, zJob.openCashDrawer], ["it-science", "cashier", "z_report", "pending", false]);
+const closed = await db.shift.findUniqueOrThrow({ where: { id: itsShift }, include: { orders: { include: { items: true } } } });
+const sold = closed.orders.filter((o) => o.paymentStatus === "paid" && !["cancelled", "rejected", "voided"].includes(o.status));
+assert.equal(sold.flatMap((o) => o.items).reduce((s, i) => s + i.lineTotal, 0) - closed.discountTotal, closed.cashSales + closed.cardSales + closed.cliqSales, "stations - discounts = payments = net");
+const zSeen = async (branch, version) => (await anon("/api/print-jobs/pending", { headers: { "x-bridge-secret": SECRET, "x-branch-id": branch, ...(version && { "x-bridge-version": version }) } })).body.jobs.some((j) => j.id === zJob.id);
+assert.deepEqual([await zSeen("it-science", "2"), await zSeen("it-science"), await zSeen("agriculture", "2")], [true, false, false], "only this branch's version 2 bridge gets the Z-report");
+assert.equal((await CI(`/api/shifts/${itsShift}/close`, { method: "POST", body: JSON.stringify({ actualCash: 1 }) })).status, 409, "closing twice is refused");
+assert.equal((await CA(`/api/shifts/${itsShift}/print`, { method: "POST", body: "{}" })).status, 403, "other branch can't reprint");
+const again = (await CI(`/api/shifts/${itsShift}/print`, { method: "POST", body: "{}" })).body.job.payload;
+assert.ok(again.reprint && JSON.stringify(again.sections) === JSON.stringify(JSON.parse(zJob.payload).sections), "reprint = frozen report");
+console.log("z-report ok");
 
 // ---- logout + revocation
 await as(short)("/api/auth/logout", { method: "POST" });
